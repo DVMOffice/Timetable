@@ -18,6 +18,8 @@
   }
   const client = root.supabase.createClient(env.supabase.url, env.supabase.publishableKey);
   root.firebase = api.createFirebase(client, { storage: root.localStorage, cachePrefix: `timetable:${env.name}:` });
+  // The same signed-in client, for pages that talk to the relational tables directly (lab-link.js).
+  root.TIMETABLE_SUPABASE = client;
 })(typeof window !== 'undefined' ? window : globalThis, function () {
   'use strict';
 

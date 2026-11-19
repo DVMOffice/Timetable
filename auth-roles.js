@@ -101,7 +101,7 @@
   function updateNavButton() {
     const btn = document.getElementById('role-account-btn');
     if (!btn) return;
-    if (!currentUser) { btn.textContent = 'Sign In'; btn.classList.remove('is-admin'); return; }
+    if (!currentUser) { btn.textContent = 'Swap-Request'; btn.classList.remove('is-admin'); return; }
     const label = currentProfile
       ? (currentProfile.status === 'active' ? (ROLE_LABELS[currentProfile.role] || currentProfile.role)
          : currentProfile.status === 'revoked' ? 'Access revoked'
@@ -922,6 +922,7 @@
   window.Timetable.onRoleChange = onRoleChange;
   window.Timetable.getCurrentRole = () => currentProfile;
   window.Timetable.getCurrentUser = () => currentUser;
+  window.Timetable.openSignInModal = openSignInModal;  // lab-link.js's Labs Schedule button
   window.Timetable.openPendingAccounts = openPendingAccounts;
   window.Timetable.openAuthorizedUsersImport = openAuthorizedUsersImport;
   window.Timetable.openAccessRequests = openAccessRequests;

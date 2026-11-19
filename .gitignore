@@ -9,4 +9,8 @@ staging-refresh-backup*.json
 
 # Firestore exports hold real names, emails and student UCIDs. Never commit.
 db/export/
+# Lab-schedule import reports hold staff and student names. Never commit.
+db/lab-import/
+# The source workbooks themselves (student names, emails, marks columns).
+*.xlsx
 .env*

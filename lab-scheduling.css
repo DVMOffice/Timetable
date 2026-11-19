@@ -1,0 +1,171 @@
+/* Lab Scheduling — same tokens as the timetable (style.css), sheet-like grid. */
+:root {
+  --bg: #EEF0F4; --surface: #FFFFFF; --surface-2: #F6F7F9; --surface-3: #ECEEF2;
+  --border: #DDE1E9; --border-2: #C8CDD8; --grid: #C9CED8;
+  --text: #111827; --text-2: #374151; --text-3: #6B7280;
+  --accent: #B91C1C; --accent-2: #8F1515; --accent-light: #FBEAEA;
+  --warn: #B45309; --warn-bg: #FEF3C7; --ok: #166534;
+  --sheet-text: #111827;
+  --radius: 6px; --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+html.dark {
+  --bg: #0A1120; --surface: #111E30; --surface-2: #172438; --surface-3: #1E2D44;
+  --border: #253550; --border-2: #2E4268; --grid: #33476A;
+  --text: #E8EFF8; --text-2: #96AECB; --text-3: #7189A8;
+  --accent-light: #2E1616; --warn-bg: #3A2A0A; --warn: #F5B544;
+}
+* { box-sizing: border-box; }
+/* The toolbar and tabs use display:flex, which would otherwise override [hidden]
+   and show them before sign-in. */
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { font-family: var(--font-body); background: var(--bg); color: var(--text); font-size: 13px;
+  display: flex; flex-direction: column; overflow: hidden; }
+button { font: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+
+.ls-top { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--surface);
+  border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.ls-back { color: var(--accent); text-decoration: none; font-weight: 600; white-space: nowrap; }
+.ls-title { font-size: 16px; margin: 0; font-weight: 700; flex: 1; min-width: 200px; }
+.ls-sub { font-weight: 400; color: var(--text-3); font-size: 12.5px; margin-left: 6px; }
+.ls-top-right { display: flex; align-items: center; gap: 10px; }
+.ls-user { color: var(--text-3); font-size: 12px; }
+.ls-icon { background: none; border: 1px solid var(--border); border-radius: var(--radius); padding: 3px 8px; }
+
+.ls-toolbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 8px 16px;
+  background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.ls-week-nav, .ls-filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ls-btn { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius); padding: 4px 10px; color: var(--text); }
+.ls-btn:hover { border-color: var(--accent); }
+.ls-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.ls-primary:hover { background: var(--accent-2); }
+.ls-danger { color: var(--accent); border-color: var(--accent); }
+.ls-select, .ls-input { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius); padding: 4px 6px; max-width: 220px; }
+.ls-check { display: flex; gap: 4px; align-items: center; color: var(--text-2); }
+
+.ls-main { flex: 1; overflow: auto; padding: 12px 16px 20px; }
+.ls-message { padding: 40px; text-align: center; color: var(--text-2); font-size: 14px; }
+.ls-message a { color: var(--accent); }
+
+/* Bottom tab bar, like the sheet tabs in Excel */
+.ls-tabs { display: flex; gap: 2px; padding: 0 8px; background: var(--surface-3); border-top: 1px solid var(--border-2);
+  overflow-x: auto; white-space: nowrap; flex-shrink: 0; }
+.ls-tab { background: none; border: none; border-right: 1px solid var(--border); padding: 7px 14px; color: var(--text-2); }
+.ls-tab.active { background: var(--surface); color: var(--accent); font-weight: 700; box-shadow: inset 0 3px 0 var(--accent); }
+.ls-tab-menu { position: relative; display: inline-block; }
+.ls-tab-pop { position: fixed; background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius);
+  box-shadow: 0 8px 28px rgba(0,0,0,.18); z-index: 20; min-width: 220px; padding: 4px 0; }
+.ls-tab-pop button { display: block; width: 100%; text-align: left; background: none; border: none; padding: 7px 14px; color: var(--text); }
+.ls-tab-pop button:hover { background: var(--surface-2); }
+.ls-badge { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 4px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; text-align: center; }
+
+/* The sheet. Each table scrolls inside its own box, so its heading sticks to
+   the box's top edge with nothing showing through above it. */
+.ls-sheet-wrap, .ls-table-wrap { overflow: auto; border: 1px solid var(--grid); background: #fff; max-width: 100%;
+  max-height: calc(100vh - 210px); }
+.ls-table-wrap { display: inline-block; vertical-align: top; }
+html.dark .ls-table-wrap { background: var(--surface); }
+html.dark .ls-sheet-wrap { background: var(--surface); }
+table.ls-sheet { border-collapse: collapse; font-size: 11.5px; color: var(--sheet-text); }
+html.dark table.ls-sheet { color: var(--text); }
+.ls-sheet th, .ls-sheet td { border: 1px solid var(--grid); padding: 3px 5px; vertical-align: top; white-space: pre-line; }
+.ls-sheet thead th { position: sticky; top: 0; background: #E8EBF0; font-weight: 700; z-index: 2; text-align: left; }
+.ls-sheet thead tr.ls-dayrow th { top: 0; background: #DADFE7; text-align: center; }
+.ls-sheet thead tr.ls-headrow th { top: 23px; background: #D9D9D9; color: #111827; }  /* the sheet's grey heading row */
+html.dark .ls-sheet thead th { background: #1E2D44; }
+html.dark .ls-sheet thead tr.ls-dayrow th { background: #253550; }
+.ls-sheet td.ls-week { font-weight: 700; white-space: nowrap; background: var(--surface-2); }
+.ls-sheet td.ls-events { min-width: 140px; max-width: 220px; }
+.ls-sheet td.ls-date { white-space: nowrap; color: var(--text-3); }
+.ls-sheet td.ls-lab { min-width: 150px; max-width: 220px; cursor: pointer; font-weight: 600; }
+.ls-sheet td.ls-cell { min-width: 70px; max-width: 200px; cursor: pointer; }
+.ls-sheet td.ls-hours { text-align: right; min-width: 34px; }
+.ls-sheet td.ls-group-start { border-left: 2px solid #8A93A6; }
+.ls-sheet td.ls-click:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* A cell that clashes: light red with a red border, distinct from the sheet's own fills. */
+.ls-sheet td.ls-clash { background: #FDE2E2 !important; box-shadow: inset 0 0 0 2px #DC2626; cursor: help; }
+html.dark .ls-sheet td.ls-clash { background: #4A1D1D !important; }
+.ls-clash-text { color: #DC2626; font-weight: 600; }
+@keyframes ls-flash { 0%, 100% { box-shadow: inset 0 0 0 3px #DC2626; } 50% { box-shadow: inset 0 0 0 3px #FBBF24; background: #FEF3C7; } }
+.ls-sheet td.ls-flash { animation: ls-flash .65s ease-in-out 4; }
+.ls-pop { position: fixed; z-index: 35; width: 330px; max-width: calc(100vw - 16px); background: var(--surface); color: var(--text);
+  border: 1px solid #DC2626; border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,.2); padding: 10px 12px; display: grid; gap: 8px; font-size: 12.5px; }
+.ls-pop-head { font-weight: 700; color: #DC2626; }
+.ls-pop-item { line-height: 1.4; }
+.ls-pop-item .ls-btn { margin-left: 4px; padding: 1px 8px; }
+.ls-pop-foot { display: flex; gap: 6px; justify-content: flex-end; }
+.ls-clash-filter .ls-badge { background: #DC2626; }
+.ls-sheet td.ls-span { text-align: center; vertical-align: middle; font-weight: 700; }
+.ls-flag { color: var(--warn); font-weight: 700; margin-left: 3px; }
+.ls-grp { color: var(--text-3); font-weight: 600; white-space: nowrap; }
+.ls-person { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 2px; }
+.ls-person:hover { text-decoration-style: solid; }
+.ls-banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--accent-light); border: 1px solid var(--accent);
+  border-radius: 6px; padding: 6px 10px; margin-bottom: 8px; }
+.ls-sheet tr.ls-total td { background: var(--surface-2); font-size: 11px; white-space: normal; border-top: 2px solid var(--border-2); }
+.ls-animal { font-weight: 700; }
+.ls-over { color: #DC2626; font-weight: 700; }
+.ls-whole { color: var(--text-3); margin-top: 2px; }
+.ls-diff { color: var(--warn); }
+.ls-week-sep td { border-top: 3px solid #8A93A6; }
+.ls-hidden-row { display: none; }
+
+/* Plain tables (courses, groups, lists) */
+table.ls-table { border-collapse: collapse; background: var(--surface); font-size: 12.5px; }
+.ls-table th, .ls-table td { border: 1px solid var(--grid); padding: 4px 8px; text-align: left; vertical-align: top; white-space: pre-line; }
+.ls-table th { background: var(--surface-3); position: sticky; top: 0; z-index: 2; box-shadow: 0 1px 0 var(--grid); }
+.ls-table thead tr:nth-child(2) th { top: 29px; }
+.ls-editable { cursor: pointer; }
+.ls-editable:hover { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ls-editable:empty::after, .ls-add-hint::after { content: '＋ add'; color: var(--text-3); font-style: italic; }
+.ls-table td.ls-num { text-align: right; }
+.ls-sheet-title { font-size: 15px; font-weight: 700; margin: 4px 0 10px; }
+.ls-note { color: var(--text-3); font-size: 12px; margin: 0 0 10px; max-width: 900px; }
+.ls-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-3); border: 1px solid var(--border);
+  border-radius: 12px; padding: 1px 8px; margin: 1px 3px 1px 0; }
+.ls-chip button { border: none; background: none; color: var(--text-3); padding: 0 2px; }
+.ls-inline { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.ls-section { margin-bottom: 26px; }
+.ls-empty { color: var(--text-3); font-style: italic; }
+
+/* Editor */
+.ls-modal { position: fixed; inset: 0; background: rgba(10,17,32,.45); display: flex; align-items: flex-start; justify-content: center;
+  padding: 24px 16px; overflow-y: auto; z-index: 30; }
+.ls-modal[hidden] { display: none; }
+.ls-dialog { background: var(--surface); border-radius: 10px; width: min(860px, 100%); box-shadow: 0 8px 28px rgba(0,0,0,.25); }
+.ls-dialog header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+.ls-dialog header h2 { margin: 0; font-size: 15px; }
+.ls-dialog .ls-body { padding: 14px 18px; display: grid; gap: 14px; }
+.ls-dialog footer { display: flex; justify-content: space-between; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.ls-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.ls-field { display: grid; gap: 3px; }
+.ls-field > span { font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+.ls-field input, .ls-field select, .ls-field textarea { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius); padding: 5px 7px; width: 100%; }
+.ls-field textarea { min-height: 54px; resize: vertical; }
+.ls-group { border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.ls-group h3 { margin: 0 0 8px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
+.ls-rows { display: grid; gap: 6px; }
+.ls-row { display: grid; gap: 6px; align-items: center; }
+.ls-row input, .ls-row select { background: var(--surface); border: 1px solid var(--border-2); border-radius: var(--radius); padding: 4px 6px; min-width: 0; }
+.ls-row-staff { grid-template-columns: 120px 1fr 110px 28px; }
+.ls-row-space { grid-template-columns: 1fr 110px 28px; }
+.ls-row-res { grid-template-columns: 1fr 70px 1fr 110px 28px; }
+.ls-row-block { grid-template-columns: 100px 100px 1fr 1fr 28px; }
+.ls-x { border: 1px solid var(--border-2); background: var(--surface); border-radius: var(--radius); height: 28px; }
+.ls-kept { background: var(--warn-bg); border-radius: 6px; padding: 8px; display: grid; gap: 6px; }
+.ls-kept small { color: var(--text-2); }
+.ls-review { background: var(--warn-bg); color: var(--warn); padding: 8px 10px; border-radius: 6px; font-weight: 600; }
+.ls-status { color: var(--text-3); }
+.ls-status.error { color: var(--accent); font-weight: 600; }
+
+.ls-toast { position: fixed; bottom: 50px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff; padding: 8px 16px;
+  border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 40; }
+.ls-toast.show { opacity: 1; }
+.ls-toast.error { background: var(--accent); }
+
+@media (max-width: 640px) {
+  .ls-top, .ls-toolbar { padding-left: 12px; padding-right: 12px; }
+  .ls-main { padding: 10px 12px; }
+  .ls-row-staff, .ls-row-res, .ls-row-block { grid-template-columns: 1fr 1fr; }
+}

@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Lab Scheduling · UCVM</title>
+<link rel="stylesheet" href="lab-scheduling.css" />
+<script>
+  // Same dark-mode preference as the timetable.
+  try { if (JSON.parse(localStorage.getItem('timetable_dark') || 'false')) document.documentElement.classList.add('dark'); } catch (e) {}
+</script>
+</head>
+<body>
+  <header class="ls-top">
+    <a class="ls-back" href="index.html">← Timetable</a>
+    <h1 class="ls-title">Spy Hill Labs Schedule <span class="ls-sub" id="ls-updated"></span></h1>
+    <div class="ls-top-right">
+      <span class="ls-user" id="ls-user"></span>
+      <button class="ls-icon" id="ls-dark" title="Toggle dark mode">🌙</button>
+    </div>
+  </header>
+
+  <div class="ls-toolbar" id="ls-toolbar" hidden>
+    <div class="ls-week-nav">
+      <button class="ls-btn" id="ls-prev" title="Previous week">‹</button>
+      <select class="ls-select" id="ls-week"></select>
+      <button class="ls-btn" id="ls-next" title="Next week">›</button>
+      <label class="ls-check"><input type="checkbox" id="ls-allweeks"> Whole year</label>
+    </div>
+    <div class="ls-filters">
+      <select class="ls-select" id="ls-f-year"><option value="">All years</option><option>1</option><option>2</option><option>3</option></select>
+      <select class="ls-select" id="ls-f-course"><option value="">All courses</option></select>
+      <input class="ls-input" id="ls-f-person" list="ls-people-list" placeholder="Instructor / tech">
+      <select class="ls-select" id="ls-f-space"><option value="">All spaces</option></select>
+      <select class="ls-select" id="ls-f-resource"><option value="">All resources</option></select>
+      <input class="ls-input" id="ls-f-text" placeholder="Search labs">
+      <label class="ls-check ls-clash-filter"><input type="checkbox" id="ls-f-clash"> Only conflicts <span class="ls-badge" id="ls-clash-count" hidden></span></label>
+      <button class="ls-btn" id="ls-f-clear">Clear</button>
+      <button class="ls-btn ls-primary" id="ls-add">＋ Add lab</button>
+    </div>
+  </div>
+
+  <main class="ls-main" id="ls-main">
+    <div class="ls-message" id="ls-message">Loading…</div>
+  </main>
+
+  <nav class="ls-tabs" id="ls-tabs" hidden></nav>
+
+  <datalist id="ls-people-list"></datalist>
+  <datalist id="ls-space-list"></datalist>
+  <datalist id="ls-resource-list"></datalist>
+  <div class="ls-modal" id="ls-modal" hidden></div>
+  <div class="ls-toast" id="ls-toast"></div>
+
+  <script src="environment.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+  <script src="lab-scheduling.js"></script>
+</body>
+</html>

@@ -50,7 +50,7 @@ async function signIn(email) {
 }
 async function signOut() {
   await window.firebase.auth().signOut();
-  await until(() => byId('role-account-btn').textContent === 'Sign In', 'signed out');
+  await until(() => byId('role-account-btn').textContent === 'Swap-Request', 'signed out');
 }
 const sessionRow = async id => (await sb.pg.query('select * from public.sessions where id = $1', [id])).rows[0];
 
