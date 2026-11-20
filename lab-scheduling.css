@@ -164,8 +164,32 @@ table.ls-table { border-collapse: collapse; background: var(--surface); font-siz
 .ls-toast.show { opacity: 1; }
 .ls-toast.error { background: var(--accent); }
 
-@media (max-width: 640px) {
+.ls-filter-toggle { display: none; }
+.ls-flag { cursor: pointer; }
+
+@media (max-width: 700px) {
   .ls-top, .ls-toolbar { padding-left: 12px; padding-right: 12px; }
+  .ls-top { gap: 8px; }
+  .ls-title { font-size: 14px; min-width: 0; }
+  .ls-user { display: none; }
   .ls-main { padding: 10px 12px; }
   .ls-row-staff, .ls-row-res, .ls-row-block { grid-template-columns: 1fr 1fr; }
+  /* Filters fold away behind a button so the sheet gets the screen. */
+  .ls-filter-toggle { display: inline-block; }
+  .ls-filters { display: none; width: 100%; }
+  .ls-toolbar.filters-open .ls-filters { display: flex; }
+  .ls-filters .ls-select, .ls-filters .ls-input { flex: 1 1 140px; max-width: none; }
+  .ls-sheet-wrap, .ls-table-wrap { max-height: calc(100vh - 170px); max-height: calc(100dvh - 170px); }
+  .ls-table-wrap { display: block; }
+  .ls-dialog .ls-body { padding: 12px; }
+  .ls-tab { padding: 10px 12px; }
+}
+
+/* Touch screens: controls big enough for a finger. Mouse layouts are unchanged. */
+@media (pointer: coarse) {
+  .ls-btn, .ls-select, .ls-input, .ls-icon, .ls-tab, .ls-x { min-height: 44px; }
+  .ls-select, .ls-input, .ls-field input, .ls-field select, .ls-field textarea, .ls-row input, .ls-row select { font-size: 16px; }
+  .ls-check input { width: 22px; height: 22px; }
+  .ls-row-staff, .ls-row-space, .ls-row-res, .ls-row-block { grid-template-columns: 1fr 1fr; }
+  .ls-row .ls-x { grid-column: span 2; }
 }

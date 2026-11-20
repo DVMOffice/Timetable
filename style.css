@@ -528,6 +528,33 @@ tr.lab-matrix-editable:hover td, tr.lab-matrix-requestable:hover td { background
   .results-table-wrap { overflow: visible !important; }
 }
 
+/* Phone Week view: Mon–Fri strip to pick the one day shown */
+.tg-daypick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 6px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.tg-daypick-btn { display: flex; flex-direction: column; align-items: center; gap: 1px; min-height: 44px; border-radius: 8px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2); font-size: 11px; }
+.tg-daypick-btn b { font-size: 15px; color: var(--text); }
+.tg-daypick-btn.today { border-color: var(--accent); }
+.tg-daypick-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tg-daypick-btn.active b { color: #fff; }
+
+/* Phones: centre the logo, top-bar buttons, Filters toggle and calendar toolbar. */
+@media (max-width: 600px) {
+  .navbar-brand { display: flex; justify-content: center; }
+  .navbar-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 4px 0 6px; }
+  .filter-bar-wrap .filter-toggle-btn { justify-content: center; gap: 6px; }
+  .cal-toolbar { flex-direction: column; align-items: center; }
+  .cal-nav { justify-content: center; }
+  .cal-toolbar-right { flex-wrap: wrap; justify-content: center; }
+}
+
+/* Touch screens: controls big enough for a finger. Mouse layouts are unchanged. */
+@media (pointer: coarse) {
+  .pill-btn, .fbar-reset, .btn-cal-today, .btn-cal-nav, .cal-view-btn, .admin-login-btn, .course-list-btn,
+  .export-btn, .export-updates-btn, .btn, .filter-toggle-btn { min-height: 40px; }
+  .fbar-select, .fbar-input, .updates-filter-select, .form-input, .form-select { min-height: 40px; font-size: 16px; }
+  .bottom-bar .admin-login-btn { min-height: 30px; }
+}
+
 /* ── Responsive ────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .filter-bar-inner { flex-direction: column; gap: 8px; }

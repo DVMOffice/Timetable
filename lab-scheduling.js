@@ -300,8 +300,9 @@
   // ── Master tab: the Lab Schedule sheet ────────────────────────────────
   function renderMaster() {
     const weeks = S.allWeeks || filtersActive() ? S.weeks : S.weeks.filter(w => w.week_start === S.week);
-    const dayRow = `<tr class="ls-dayrow"><th colspan="2"></th>${GROUPS.map(g => `<th colspan="${g.cols.length}">${esc(g.day)}</th>`).join('')}</tr>`;
-    const headRow = `<tr class="ls-headrow"><th>Week of</th><th>Other Weekly Events</th>${GROUPS.map(g => g.heads.map((h, i) => `<th${i === 0 ? ' class="ls-group-start"' : ''}>${esc(h)}</th>`).join('')).join('')}</tr>`;
+    const VG = visibleGroups();
+    const dayRow = `<tr class="ls-dayrow"><th colspan="2"></th>${VG.map(g => `<th colspan="${g.cols.length}">${esc(g.day)}</th>`).join('')}</tr>`;
+    const headRow = `<tr class="ls-headrow"><th>Week of</th><th>Other Weekly Events</th>${VG.map(g => g.heads.map((h, i) => `<th${i === 0 ? ' class="ls-group-start"' : ''}>${esc(h)}</th>`).join('')).join('')}</tr>`;
     let body = '', shown = 0;
     for (const w of weeks) {
       const html = weekBlock(w);
@@ -315,6 +316,8 @@
   }
 
   const countFor = () => S.labs.filter(labMatches).length;
+  // The Day dropdown: one column group, or all six as in the sheet.
+  const visibleGroups = () => { const k = $('ls-day').value; return k ? GROUPS.filter(g => g.key === k) : GROUPS; };
 
   // ── Daily animal / resource totals (a row under each week) ────────────
   // Quantities add up; resources listed without a number are counted by lab.
@@ -341,7 +344,7 @@
   }
   function totalsRow(w, labs) {
     const byDate = new Map(); labs.forEach(l => byDate.set(l.date, [...(byDate.get(l.date) || []), l]));
-    const cells = GROUPS.map(g => {
+    const cells = visibleGroups().map(g => {
       const gl = labs.filter(l => l.day_group === g.key);
       const date = gl[0]?.date || addDays(w.week_start, g.offset);
       const mine = totalsText(totals(gl));
@@ -358,7 +361,8 @@
     if (filtersActive()) { labs = labs.filter(labMatches); if (!labs.length) return ''; }
     const R = Math.max(1, ...labs.map(l => l.sheet_row + l.row_span));
     const cols = [{ kind: 'week' }, { kind: 'events' }];
-    GROUPS.forEach(g => g.cols.forEach((c, i) => cols.push({ kind: c, group: g, first: i === 0 })));
+    const VG = visibleGroups();
+    VG.forEach(g => g.cols.forEach((c, i) => cols.push({ kind: c, group: g, first: i === 0 })));
     const grid = Array.from({ length: R }, () => Array(cols.length).fill(null));
     const place = (r, c, cell) => {
       grid[r][c] = cell;
@@ -373,7 +377,7 @@
     place(0, 1, { rowspan: R, cls: 'ls-events ls-editable', events: w.week_start, title: 'Click to edit this week\'s events', style: decor.events ? { fill: decor.events } : null,
       html: ev.map(e => runsHtml(e.text, e.style?.runs)).join('\n') });
     let c0 = 2;
-    for (const g of GROUPS) {
+    for (const g of VG) {
       const gl = labs.filter(l => l.day_group === g.key).sort((a, b) => a.sheet_row - b.sheet_row);
       const colOf = name => c0 + g.cols.indexOf(name);
       place(0, colOf('date'), { rowspan: R, cls: 'ls-date ls-group-start', style: gdec(g.key).date ? { fill: gdec(g.key).date } : null, html: esc(fmtDay(gl[0]?.date || addDays(w.week_start, g.offset))) });
@@ -926,6 +930,34 @@
     $('ls-prev').onclick = () => step(-1); $('ls-next').onclick = () => step(1);
     $('ls-week').onchange = () => { S.week = $('ls-week').value; render(); };
     $('ls-allweeks').onchange = () => { S.allWeeks = $('ls-allweeks').checked; render(); };
+    // Day dropdown; on a phone it starts on today's column so the sheet fits the screen.
+    $('ls-day').innerHTML += GROUPS.map(g => `<option value="${g.key}">${esc(g.day)}</option>`).join('');
+    if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {
+      const dow = (new Date().getDay() + 6) % 7;
+      $('ls-day').value = (GROUPS.find(g => g.offset === dow) || GROUPS[0]).key;
+    }
+    $('ls-day').onchange = render;
+    $('ls-filter-toggle').onclick = () => {
+      const open = $('ls-toolbar').classList.toggle('filters-open');
+      $('ls-filter-toggle').setAttribute('aria-expanded', open);
+      $('ls-filter-toggle').textContent = open ? 'Filters ▴' : 'Filters ▾';
+    };
+    // Phones can't hover: tapping ⚑ / ⚠ shows the note in a small popup.
+    $('ls-main').addEventListener('click', e => {
+      const flag = e.target.closest('.ls-flag');
+      if (!flag) return;
+      e.stopPropagation(); e.preventDefault();
+      closeClash();
+      const pop = document.createElement('div');
+      pop.className = 'ls-pop';
+      pop.innerHTML = `<div class="ls-pop-item">${esc(flag.title || flag.dataset.note || '')}</div><div class="ls-pop-foot"><button class="ls-btn" data-close>Close</button></div>`;
+      document.body.appendChild(pop);
+      const r = flag.getBoundingClientRect();
+      pop.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - 340))}px`;
+      pop.style.top = `${Math.min(r.bottom + 4, window.innerHeight - pop.offsetHeight - 8)}px`;
+      pop.querySelector('[data-close]').onclick = closeClash;
+      setTimeout(() => document.addEventListener('click', function off(ev) { if (!pop.contains(ev.target)) { closeClash(); document.removeEventListener('click', off); } }), 0);
+    }, true);
     ['ls-f-year', 'ls-f-course', 'ls-f-space', 'ls-f-resource', 'ls-f-clash'].forEach(id => $(id).onchange = render);
     let t; ['ls-f-person', 'ls-f-text'].forEach(id => $(id).oninput = () => { clearTimeout(t); t = setTimeout(render, 250); });
     $('ls-f-clear').onclick = () => { ['ls-f-year', 'ls-f-course', 'ls-f-person', 'ls-f-space', 'ls-f-resource', 'ls-f-text'].forEach(id => { $(id).value = ''; }); $('ls-f-clash').checked = false; render(); };

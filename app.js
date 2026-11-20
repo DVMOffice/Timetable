@@ -78,6 +78,8 @@
   // ════════════════════════════════════════════════════════════
   let calView     = 'week';
   let calDate     = new Date();
+  const PHONE     = window.matchMedia ? window.matchMedia('(max-width: 600px)') : { matches: false };
+  let phoneDayIdx = null;   // which weekday the phone Week view shows (0 = Mon)
   let allSessions = [];
   // Getter (not a snapshot) since allSessions is reassigned wholesale on
   // every refetch — change-requests.js's swap-partner search needs the
@@ -938,10 +940,18 @@
       const days = buildWeekDays(calDate);
       const sw = calcSemesterWeek(dateKey(days[0]));
       labelEl.textContent = weekHeaderLabelSem(days, sw.semester, sw.week);
-      renderWeekView(el, days, data);
+      if (PHONE.matches) {
+        // Phones: five day columns don't fit, so show one day with a Mon–Fri strip.
+        if (phoneDayIdx === null) { const t = days.findIndex(d => isToday(d)); phoneDayIdx = t >= 0 ? t : 0; }
+        renderWeekView(el, [days[phoneDayIdx]], data, { allDays: days, dayIdx: phoneDayIdx });
+      } else {
+        renderWeekView(el, days, data);
+      }
     }
     syncSideColumnHeight();
   }
+  // Phone-width screens get the one-day Week view; crossing the width redraws.
+  PHONE.addEventListener?.('change', () => { if (calView === 'week') renderCalendar(); });
 
   function syncSideColumnHeight() {
     requestAnimationFrame(() => {
@@ -1259,18 +1269,23 @@
     };
   }
 
-  function renderWeekView(container, days, data) {
+  function renderWeekView(container, days, data, phone = null) {
     const weekEvents = data.filter(s => days.some(d => dateKey(d) === s.date));
     const timeline = buildWeekTimeline(days, weekEvents);
+    // One column per day shown (five normally, one on a phone).
+    const gridCols = phone ? ` style="grid-template-columns:46px repeat(${days.length}, 1fr)"` : '';
 
-    let html = `<div class="tg-wrap"><div class="tg-corner"></div>`;
-    days.forEach((d,i) => {
+    let html = phone ? `<div class="tg-daypick" role="tablist">${phone.allDays.map((d, i) =>
+      `<button class="tg-daypick-btn${i === phone.dayIdx ? ' active' : ''}${isToday(d) ? ' today' : ''}" data-dayidx="${i}" role="tab" aria-selected="${i === phone.dayIdx}">`
+      + `<span>${DOW7[i]}</span><b>${d.getDate()}</b></button>`).join('')}</div>` : '';
+    html += `<div class="tg-wrap"${gridCols}><div class="tg-corner"></div>`;
+    days.forEach(d => {
       const isTd = isToday(d);
-      html += `<div class="tg-day-head ${isTd?'today-head':''}"><div class="week-dow">${DOW7[i]}</div><div class="week-date">${d.getDate()}</div></div>`;
+      html += `<div class="tg-day-head ${isTd?'today-head':''}"><div class="week-dow">${DOW7[(d.getDay() + 6) % 7]}</div><div class="week-date">${d.getDate()}</div></div>`;
     });
     html += `</div>`;
 
-    html += `<div class="tg-body">
+    html += `<div class="tg-body"${gridCols}>
       <div class="tg-time-axis"><div class="tg-track">${timeline.hourMarks.map(m => `<div class="tg-hour-label" style="top:${timeline.toPct(m)}%">${fmtHourLabel(m)}</div>`).join('')}</div></div>`;
 
     days.forEach(d => {
@@ -1393,6 +1408,9 @@
     wireBlockClicks(container);
     wireClusterMore(container);
     wireLabTileClicks(container);
+    container.querySelectorAll('.tg-daypick-btn').forEach(b => b.addEventListener('click', () => {
+      phoneDayIdx = Number(b.dataset.dayidx); renderCalendar();
+    }));
   }
 
   function wireBlockClicks(container) {
