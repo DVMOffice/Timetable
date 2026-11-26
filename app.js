@@ -246,11 +246,9 @@
         const u = updates[parseInt(item.dataset.idx)];
         if (!u || !u.sessionDate) return;
         calDate = new Date(u.sessionDate + 'T12:00:00');
-        calView = 'week';
-        document.getElementById('cal-week-btn').classList.add('active');
-        document.getElementById('cal-month-btn').classList.remove('active');
+        setView('week');
         syncSemesterToCalDate();
-        renderCalendar();
+        renderAll();
       });
     });
   }
@@ -605,29 +603,22 @@
     return data;
   }
 
-  let searchViewMode = 'list'; // 'list' | 'calendar' — only relevant while a search is active
+  // Three views: Month, Week (calendars) and List (every session matching the
+  // filters, in date order). List used to appear only while searching; now it's
+  // always one click away, and changing a filter keeps whichever view you're in.
+  function setView(view) {
+    calView = view;
+    ['month', 'week', 'list'].forEach(v => document.getElementById(`cal-${v}-btn`).classList.toggle('active', v === view));
+  }
   function renderAll() {
-    const searchActive = !!filters.search;
-    document.getElementById('search-view-toggle').classList.toggle('hidden', !searchActive);
-    const showList = searchActive && searchViewMode === 'list';
+    const showList = calView === 'list';
     document.getElementById('search-results-card').classList.toggle('hidden', !showList);
     document.getElementById('cal-card').classList.toggle('hidden', showList);
+    document.getElementById('cal-toolbar').classList.toggle('is-list', showList);
     if (showList) renderSearchResults(); else renderCalendar();
     renderChips();
     populateCourseDropdown(filters.year);
   }
-  document.getElementById('search-view-list').addEventListener('click', () => {
-    searchViewMode = 'list';
-    document.getElementById('search-view-list').classList.add('active');
-    document.getElementById('search-view-cal').classList.remove('active');
-    renderAll();
-  });
-  document.getElementById('search-view-cal').addEventListener('click', () => {
-    searchViewMode = 'calendar';
-    document.getElementById('search-view-cal').classList.add('active');
-    document.getElementById('search-view-list').classList.remove('active');
-    renderAll();
-  });
 
   // ── Custom Course dropdown (supports wrapped option text) ──────
   function populateCourseDropdown(year) {
@@ -792,9 +783,7 @@
     filters.weekSemester = currentSemester;
     if (e.target.value !== 'all') {
       calDate = weekMondaySem(currentSemester, parseInt(e.target.value));
-      calView = 'week';
-      document.getElementById('cal-week-btn').classList.add('active');
-      document.getElementById('cal-month-btn').classList.remove('active');
+      if (calView !== 'list') setView('week');   // the List stays a list, just narrowed to that week
     }
     renderAll();
   });
@@ -808,9 +797,7 @@
       document.getElementById('week-mobile-select').value = btn.dataset.week;
       if (btn.dataset.week !== 'all') {
         calDate = weekMondaySem(currentSemester, parseInt(btn.dataset.week));
-        calView = 'week';
-        document.getElementById('cal-week-btn').classList.add('active');
-        document.getElementById('cal-month-btn').classList.remove('active');
+        if (calView !== 'list') setView('week');   // the List stays a list, just narrowed to that week
       }
       renderAll();
     });
@@ -1357,23 +1344,59 @@
   // ════════════════════════════════════════════════════════════
   // SEARCH RESULTS — LIST VIEW
   // ════════════════════════════════════════════════════════════
+  // A plain-words summary of the filters, for the List view's header.
+  function filterSummary() {
+    const parts = [];
+    if (filters.year !== 'all') parts.push(`Year ${filters.year}`);
+    parts.push(currentSemester === 'winter' ? 'Winter' : 'Fall');
+    if (filters.week !== 'all') parts.push(`Week ${filters.week}`);
+    if (filters.month !== 'all') { const m = MONTH_SEQUENCE.find(x => x.value === filters.month); parts.push(m ? m.label : filters.month); }
+    if (filters.course.length) parts.push(filters.course.join(', '));
+    if (filters.type !== 'all') parts.push(filters.type);
+    if (filters.search) parts.push(`"${filters.search}"`);
+    return parts.join(' · ');
+  }
+
   function renderSearchResults() {
     const data = getFiltered().sort((a,b) => (a.date||'').localeCompare(b.date||'') || (a.startTime||'').localeCompare(b.startTime||''));
     const el = document.getElementById('search-results-body');
-    if (!data.length) { el.innerHTML = `<div class="results-empty">No sessions match your search</div>`; return; }
-    el.innerHTML = `<div class="results-table-wrap"><table class="results-table">
+    const label = document.getElementById('cal-label');
+    label.textContent = `${currentSemester === 'winter' ? 'Winter' : 'Fall'} semester`;
+    const head = `<div class="results-count"><b>${data.length} session${data.length === 1 ? '' : 's'}</b> · ${escapeHtml(filterSummary())}</div>`;
+    if (!data.length) { el.innerHTML = head + `<div class="results-empty">No sessions match these filters</div>`; syncSideColumnHeight(); return; }
+
+    // A heading row each time the week changes, so the course reads week by week.
+    const weekOf = s => { if (!s.date) return null; const sw = calcSemesterWeek(s.date); return `${sw.semester}-${sw.week}`; };
+    const weekTitle = s => { const sw = calcSemesterWeek(s.date); return `Week ${sw.week} · ${weekRangeLabelSem(sw.semester, sw.week)}`; };
+    let prev = null, rows = '', cards = '';
+    data.forEach(s => {
+      const wk = weekOf(s);
+      if (wk && wk !== prev) {
+        rows += `<tr class="results-week-row"><td colspan="12">${escapeHtml(weekTitle(s))}</td></tr>`;
+        cards += `<div class="results-card-week">${escapeHtml(weekTitle(s))}</div>`;
+        prev = wk;
+      }
+      rows += `<tr data-id="${s.id}">
+        <td>${escapeHtml(String(s.week||''))}</td><td>${escapeHtml(s.dateRange||'')}</td><td>${escapeHtml(s.date||'')}</td>
+        <td>${escapeHtml(s.day||'')}</td><td>${escapeHtml(s.startTime||'')}</td><td>${escapeHtml(s.endTime||'')}</td>
+        <td>${escapeHtml(String(s.year||''))}</td><td>${escapeHtml(s.course||'')}</td><td>${escapeHtml(s.type||'')}</td>
+        <td class="results-topic">${escapeHtml(s.topic||'')}</td><td>${escapeHtml(getRoom(s))}</td><td>${escapeHtml(getInstructorDisplay(s))}</td>
+      </tr>`;
+      // Phones: the same session as a small card instead of a 12-column row.
+      cards += `<div class="results-card" data-id="${s.id}">
+        <div class="results-card-top"><b>${escapeHtml(s.course||'')} ${escapeHtml(s.type||'')}</b><span>${escapeHtml(s.day||'')} ${escapeHtml(s.date||'')}</span></div>
+        <div class="results-card-topic">${escapeHtml(s.topic||'')}</div>
+        <div class="results-card-meta">${escapeHtml([`${s.startTime||''}–${s.endTime||''}`, getRoom(s), getInstructorDisplay(s)].filter(x => x && x !== '–').join(' · '))}</div>
+      </div>`;
+    });
+    el.innerHTML = head + `<div class="results-table-wrap"><table class="results-table">
       <thead><tr>
         <th>Week</th><th>Date Range</th><th>Date</th><th>Day</th><th>Start</th><th>End</th>
         <th>Year</th><th>Course</th><th>Type</th><th>Topic</th><th>Room</th><th>Instructor(s)</th>
       </tr></thead>
-      <tbody>${data.map(s => `<tr data-id="${s.id}">
-        <td>${escapeHtml(String(s.week||''))}</td><td>${escapeHtml(s.dateRange||'')}</td><td>${escapeHtml(s.date||'')}</td>
-        <td>${escapeHtml(s.day||'')}</td><td>${escapeHtml(s.startTime||'')}</td><td>${escapeHtml(s.endTime||'')}</td>
-        <td>${escapeHtml(String(s.year||''))}</td><td>${escapeHtml(s.course||'')}</td><td>${escapeHtml(s.type||'')}</td>
-        <td>${escapeHtml(s.topic||'')}</td><td>${escapeHtml(getRoom(s))}</td><td>${escapeHtml(getInstructorDisplay(s))}</td>
-      </tr>`).join('')}</tbody>
-    </table></div>`;
-    el.querySelectorAll('tr[data-id]').forEach(row => {
+      <tbody>${rows}</tbody>
+    </table></div><div class="results-cards">${cards}</div>`;
+    el.querySelectorAll('tr[data-id], .results-card[data-id]').forEach(row => {
       row.addEventListener('click', () => { const s = allSessions.find(x=>x.id===row.dataset.id); if (s) openDetail(s); });
     });
     syncSideColumnHeight();
@@ -1421,23 +1444,23 @@
     renderCalendar();
   });
   document.getElementById('cal-today').addEventListener('click', () => { calDate = new Date(); syncWeekFilterToCalDate(); renderCalendar(); });
-  document.getElementById('cal-month-btn').addEventListener('click', () => {
-    calView='month';
-    document.getElementById('cal-month-btn').classList.add('active');
-    document.getElementById('cal-week-btn').classList.remove('active');
-    renderCalendar();
-  });
-  document.getElementById('cal-week-btn').addEventListener('click', () => {
-    calView='week';
-    document.getElementById('cal-week-btn').classList.add('active');
-    document.getElementById('cal-month-btn').classList.remove('active');
-    renderCalendar();
-  });
+  document.getElementById('cal-month-btn').addEventListener('click', () => { setView('month'); renderAll(); });
+  document.getElementById('cal-week-btn').addEventListener('click', () => { setView('week'); renderAll(); });
+  document.getElementById('cal-list-btn').addEventListener('click', () => { setView('list'); renderAll(); });
 
   // ════════════════════════════════════════════════════════════
   // SEARCH / RESET / CHIPS
   // ════════════════════════════════════════════════════════════
-  document.getElementById('search-input').addEventListener('input', e => { filters.search = e.target.value; renderAll(); });
+  // Typing a search still opens the List, as before; clearing it returns to
+  // the calendar view you were on.
+  let viewBeforeSearch = null;
+  document.getElementById('search-input').addEventListener('input', e => {
+    const was = filters.search;
+    filters.search = e.target.value;
+    if (!was && filters.search && calView !== 'list') { viewBeforeSearch = calView; setView('list'); }
+    else if (was && !filters.search && viewBeforeSearch) { setView(viewBeforeSearch); viewBeforeSearch = null; }
+    renderAll();
+  });
   document.getElementById('filter-type').addEventListener('change', e => { filters.type = e.target.value; renderAll(); });
 
   function resetFilters() {

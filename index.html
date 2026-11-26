@@ -125,7 +125,7 @@
     <div class="main-view" id="main-view">
 
       <div class="cal-column">
-        <div class="cal-toolbar">
+        <div class="cal-toolbar" id="cal-toolbar">
           <button class="btn-cal-today" id="cal-today">Today</button>
           <div class="cal-nav">
             <button class="btn-cal-nav" id="cal-prev">‹</button>
@@ -138,13 +138,9 @@
             <div class="cal-view-toggle">
               <button class="cal-view-btn" id="cal-month-btn">Month</button>
               <button class="cal-view-btn active" id="cal-week-btn">Week</button>
+              <button class="cal-view-btn" id="cal-list-btn" title="Every session matching the filters, in date order">List</button>
             </div>
           </div>
-        </div>
-
-        <div class="search-view-toggle hidden" id="search-view-toggle">
-          <button class="cal-view-btn active" id="search-view-list">List View</button>
-          <button class="cal-view-btn" id="search-view-cal">Calendar View</button>
         </div>
 
         <div class="cal-card" id="cal-card">
