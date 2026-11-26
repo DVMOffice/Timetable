@@ -93,6 +93,14 @@ async function boot(identity) {
   window.eval(readFileSync('environment.js', 'utf8'));
   window.supabase = { createClient: () => fakeSupabase(identity) };
   window.eval(`${readFileSync('lab-scheduling.js', 'utf8')}\n//# sourceURL=lab-scheduling.js`);
+  // The screen opens on the current week; the test data is in the week of Nov 16 2026,
+  // so go there explicitly (otherwise the tests depend on today's date).
+  if (identity === MELANIE) {
+    const doc = window.document;
+    await until(() => !doc.getElementById('ls-toolbar').hidden, 'lab screen loaded');
+    doc.getElementById('ls-week').value = '2026-11-16';
+    doc.getElementById('ls-week').dispatchEvent(new window.Event('change'));
+  }
   return window;
 }
 

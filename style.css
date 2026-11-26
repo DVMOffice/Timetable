@@ -633,3 +633,26 @@ tr.lab-matrix-editable:hover td, tr.lab-matrix-requestable:hover td { background
 @media (min-width: 769px) {
   .mobile-only { display: none !important; }
 }
+
+/* ── List view (Month | Week | List) ───────────────────────────── */
+/* Today and the ‹ › week arrows only make sense for the calendars. */
+.cal-toolbar.is-list #cal-today, .cal-toolbar.is-list #cal-prev, .cal-toolbar.is-list #cal-next { visibility: hidden; }
+.results-count { padding: 10px 14px; font-size: 12.5px; color: var(--text-2); border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.results-count b { color: var(--text); }
+.results-table tr.results-week-row { cursor: default; }
+.results-table tr.results-week-row td { background: var(--surface-3); font-weight: 700; font-size: 11.5px; color: var(--text-2); padding: 6px 10px; }
+.results-table tr.results-week-row:hover td { background: var(--surface-3); }
+.results-table td.results-topic { white-space: normal; min-width: 220px; }
+.results-cards { display: none; }
+
+/* Phones: each session as a card instead of a 12-column table row. */
+@media (max-width: 600px) {
+  .results-table-wrap { display: none; }
+  .results-cards { display: block; }
+  .results-card-week { padding: 8px 12px; font-size: 11.5px; font-weight: 700; color: var(--text-2); background: var(--surface-3); }
+  .results-card { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .results-card-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+  .results-card-top span { color: var(--text-3); white-space: nowrap; }
+  .results-card-topic { font-size: 13px; margin: 3px 0; color: var(--text); }
+  .results-card-meta { font-size: 11.5px; color: var(--text-3); }
+}

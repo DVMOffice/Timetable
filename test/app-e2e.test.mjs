@@ -240,3 +240,17 @@ test('exports and the roster still work', opts, async () => {
   assert.equal(roster.size, 257);
   assert.match(roster.docs[0].id, /^year[123]_/);
 });
+
+test('List view: every session matching the filters, in date order, next to Month and Week', async t => {
+  if (!hasExport) return t.skip('no staging export');
+  byId('cal-list-btn').click();
+  await until(() => !byId('search-results-card').classList.contains('hidden'), 'list view');
+  assert.equal(byId('cal-card').classList.contains('hidden'), true, 'the calendar is replaced by the list');
+  const dates = [...document.querySelectorAll('.results-table tbody tr[data-id]')].map(tr => tr.cells[2].textContent + tr.cells[4].textContent);
+  assert.ok(dates.length > 0);
+  assert.ok(dates.every((d, i) => !i || dates[i - 1] <= d), 'sorted by date and time');
+  assert.match(document.querySelector('.results-count').textContent, /\d+ sessions?/);
+  assert.ok(document.querySelectorAll('.results-week-row').length > 0, 'grouped under week headings');
+  byId('cal-week-btn').click();
+  await until(() => !byId('cal-card').classList.contains('hidden'), 'back to week');
+});
