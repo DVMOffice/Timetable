@@ -65,7 +65,12 @@
   // ════════════════════════════════════════════════════════════
   // STATE
   // ════════════════════════════════════════════════════════════
-  let calView     = 'week';
+  // The view the page opens in is the last one picked from the view menu.
+  const VIEWS = { day: 'Day', workweek: 'Working Week', week: 'Week', month: 'Month', list: 'List' };
+  const VIEW_KEY = 'timetable_view';
+  const savedView = localStorage.getItem(VIEW_KEY);
+  let calView     = VIEWS[savedView] ? savedView : 'workweek';
+  const isTimeGrid = v => v === 'day' || v === 'workweek' || v === 'week';
   let calDate     = new Date();
   let allSessions = [];
   let currentSemester = 'fall'; // 'fall' | 'winter' — drives which set of Week buttons is shown
@@ -246,7 +251,7 @@
         const u = updates[parseInt(item.dataset.idx)];
         if (!u || !u.sessionDate) return;
         calDate = new Date(u.sessionDate + 'T12:00:00');
-        setView('week');
+        if (!isTimeGrid(calView)) setView('workweek');
         syncSemesterToCalDate();
         renderAll();
       });
@@ -603,12 +608,17 @@
     return data;
   }
 
-  // Three views: Month, Week (calendars) and List (every session matching the
-  // filters, in date order). List used to appear only while searching; now it's
-  // always one click away, and changing a filter keeps whichever view you're in.
+  // Five views, picked from one menu like Outlook's: Day, Working Week
+  // (Mon–Fri), Week (Mon–Sun), Month, and List (every session matching the
+  // filters, in date order). Changing a filter keeps whichever view you're in.
   function setView(view) {
     calView = view;
-    ['month', 'week', 'list'].forEach(v => document.getElementById(`cal-${v}-btn`).classList.toggle('active', v === view));
+    document.getElementById('cal-view-label').textContent = VIEWS[view];
+    document.querySelectorAll('#cal-view-menu .cal-view-item').forEach(b => {
+      const on = b.dataset.view === view;
+      b.classList.toggle('active', on);
+      b.querySelector('.cal-view-check').textContent = on ? '✓' : '';
+    });
   }
   function renderAll() {
     const showList = calView === 'list';
@@ -783,7 +793,7 @@
     filters.weekSemester = currentSemester;
     if (e.target.value !== 'all') {
       calDate = weekMondaySem(currentSemester, parseInt(e.target.value));
-      if (calView !== 'list') setView('week');   // the List stays a list, just narrowed to that week
+      if (calView === 'month') setView('workweek');   // Day, Week and List stay as they are, just on that week
     }
     renderAll();
   });
@@ -797,7 +807,7 @@
       document.getElementById('week-mobile-select').value = btn.dataset.week;
       if (btn.dataset.week !== 'all') {
         calDate = weekMondaySem(currentSemester, parseInt(btn.dataset.week));
-        if (calView !== 'list') setView('week');   // the List stays a list, just narrowed to that week
+        if (calView === 'month') setView('workweek');   // Day, Week and List stay as they are, just on that week
       }
       renderAll();
     });
@@ -834,10 +844,18 @@
     if (calView === 'month') {
       labelEl.textContent = monthLabel(calDate);
       renderMonthView(el, data);
+    } else if (calView === 'day') {
+      const day = new Date(calDate.getFullYear(), calDate.getMonth(), calDate.getDate());
+      const sw = calcSemesterWeek(dateKey(day));
+      labelEl.textContent = `${sw.semester === 'winter' ? 'Winter' : 'Fall'} Week ${sw.week} : `
+        + day.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      el.style.setProperty('--tg-days', 1);
+      renderWeekView(el, [day], data);
     } else {
-      const days = buildWeekDays(calDate);
+      const days = buildWeekDays(calDate, calView === 'week' ? 7 : 5);
       const sw = calcSemesterWeek(dateKey(days[0]));
       labelEl.textContent = weekHeaderLabelSem(days, sw.semester, sw.week);
+      el.style.setProperty('--tg-days', days.length);
       renderWeekView(el, days, data);
     }
     syncSideColumnHeight();
@@ -1166,7 +1184,7 @@
     let html = `<div class="tg-wrap"><div class="tg-corner"></div>`;
     days.forEach((d,i) => {
       const isTd = isToday(d);
-      html += `<div class="tg-day-head ${isTd?'today-head':''}"><div class="week-dow">${DOW7[i]}</div><div class="week-date">${d.getDate()}</div></div>`;
+      html += `<div class="tg-day-head ${isTd?'today-head':''}"><div class="week-dow">${d.toLocaleDateString('en-CA', { weekday: days.length === 1 ? 'long' : 'short' })}</div><div class="week-date">${d.getDate()}</div></div>`;
     });
     html += `</div>`;
 
@@ -1427,26 +1445,45 @@
   // blank (nothing matches the stale week number anymore).
   function syncWeekFilterToCalDate() {
     const sw = syncSemesterToCalDate();
-    if (calView !== 'week' || filters.week === 'all') return;
+    if (!isTimeGrid(calView) || filters.week === 'all') return;
     filters.week = String(sw.week);
     filters.weekSemester = sw.semester;
     populateWeekButtons();
   }
 
-  document.getElementById('cal-prev').addEventListener('click', () => {
-    calDate = calView==='month' ? new Date(calDate.getFullYear(),calDate.getMonth()-1,1) : addDays(calDate,-7);
+  // ‹ › step by one day, one week or one month, depending on the view.
+  function stepCalendar(dir) {
+    if (calView === 'month') calDate = new Date(calDate.getFullYear(), calDate.getMonth() + dir, 1);
+    else calDate = addDays(calDate, calView === 'day' ? dir : 7 * dir);
     syncWeekFilterToCalDate();
     renderCalendar();
-  });
-  document.getElementById('cal-next').addEventListener('click', () => {
-    calDate = calView==='month' ? new Date(calDate.getFullYear(),calDate.getMonth()+1,1) : addDays(calDate,7);
-    syncWeekFilterToCalDate();
-    renderCalendar();
-  });
+  }
+  document.getElementById('cal-prev').addEventListener('click', () => stepCalendar(-1));
+  document.getElementById('cal-next').addEventListener('click', () => stepCalendar(1));
   document.getElementById('cal-today').addEventListener('click', () => { calDate = new Date(); syncWeekFilterToCalDate(); renderCalendar(); });
-  document.getElementById('cal-month-btn').addEventListener('click', () => { setView('month'); renderAll(); });
-  document.getElementById('cal-week-btn').addEventListener('click', () => { setView('week'); renderAll(); });
-  document.getElementById('cal-list-btn').addEventListener('click', () => { setView('list'); renderAll(); });
+
+  // The view menu. The view picked here is remembered, so the page opens in it next time.
+  (function wireViewMenu() {
+    const picker = document.getElementById('cal-view-picker');
+    const btn = document.getElementById('cal-view-current');
+    const menu = document.getElementById('cal-view-menu');
+    const open = show => {
+      menu.classList.toggle('hidden', !show);
+      picker.classList.toggle('open', show);
+      btn.setAttribute('aria-expanded', String(show));
+    };
+    btn.addEventListener('click', e => { e.stopPropagation(); open(menu.classList.contains('hidden')); });
+    menu.addEventListener('click', e => {
+      const item = e.target.closest('.cal-view-item'); if (!item) return;
+      open(false);
+      viewBeforeSearch = null;
+      localStorage.setItem(VIEW_KEY, item.dataset.view);
+      setView(item.dataset.view);
+      renderAll();
+    });
+    document.addEventListener('click', e => { if (!picker.contains(e.target)) open(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+  })();
 
   // ════════════════════════════════════════════════════════════
   // SEARCH / RESET / CHIPS
@@ -2874,6 +2911,7 @@
   populateWeekButtons();
   populateCourseDropdown('all');
   updateAdminUI();
-  renderCalendar();
+  setView(calView);
+  renderAll();
 
 })();

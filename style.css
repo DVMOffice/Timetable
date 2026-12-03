@@ -223,6 +223,27 @@ html.dark .catalog-group-legacy .catalog-table tbody tr:not(.catalog-total-row) 
 .cal-view-btn { padding: 5px 14px; font-size: 12px; font-weight: 600; color: var(--text-2); transition: all var(--transition); }
 .cal-view-btn.active { background: var(--accent); color: #fff; }
 
+/* View picker (Day / Working Week / Week / Month / List), like Outlook's */
+.cal-view-picker { position: relative; }
+.cal-view-current {
+  display: flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 12px; font-weight: 600;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); transition: all var(--transition);
+}
+.cal-view-current:hover, .cal-view-picker.open .cal-view-current { background: var(--surface-2); border-color: var(--accent); }
+.cal-view-caret { font-size: 10px; color: var(--text-2); }
+.cal-view-menu {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 50; min-width: 180px; padding: 4px 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.cal-view-menu.hidden { display: none; }
+.cal-view-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 14px; font-size: 12.5px; text-align: left;
+  color: var(--text); background: none; border: none; cursor: pointer;
+}
+.cal-view-item:hover, .cal-view-item:focus-visible { background: var(--surface-2); outline: none; }
+.cal-view-item.active { font-weight: 700; color: var(--accent); }
+.cal-view-item .cal-view-check { width: 12px; flex-shrink: 0; }
+
 .cal-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow); }
 .cal-card.hidden { display: none; }
 
@@ -311,7 +332,7 @@ html.dark .catalog-group-legacy .catalog-table tbody tr:not(.catalog-total-row) 
 .cal-event-hidden { display: none; }
 
 /* ── Week view — proportional time-grid with compressed empty gaps ── */
-.tg-wrap { display: grid; grid-template-columns: 60px repeat(5, 1fr); width: 100%; }
+.tg-wrap { display: grid; grid-template-columns: 60px repeat(var(--tg-days, 5), 1fr); width: 100%; }
 .tg-corner { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); background: var(--surface-2); }
 .tg-day-head {
   background: var(--surface-2); border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
@@ -323,7 +344,7 @@ html.dark .catalog-group-legacy .catalog-table tbody tr:not(.catalog-total-row) 
 .tg-day-head .week-date { font-family: var(--font-head); font-size: 15px; font-weight: 700; color: var(--text); line-height: 1.15; }
 
 /* Extra top/bottom frame padding so the 8:30 / 4:30 edge labels aren't clipped */
-.tg-body { display: grid; grid-template-columns: 60px repeat(5, 1fr); position: relative; height: 64vh; min-height: 400px;
+.tg-body { display: grid; grid-template-columns: 60px repeat(var(--tg-days, 5), 1fr); position: relative; height: 64vh; min-height: 400px;
            padding: 16px 0; background: var(--surface); }
 .tg-time-axis { position: relative; border-right: 1px solid var(--border); }
 .tg-track { position: absolute; top: 16px; bottom: 16px; left: 0; right: 0; }
@@ -518,7 +539,7 @@ tr.lab-matrix-editable:hover td { background: var(--accent-light); }
 /* ── Print styles for PDF export ─────────────────────────────── */
 @media print {
   .filter-bar-wrap, .side-column, .bottom-bar, .modal-container,
-  .cal-toolbar .btn-cal-today, .cal-toolbar .cal-view-toggle, .cal-toolbar #color-toggle { display: none !important; }
+  .cal-toolbar .btn-cal-today, .cal-toolbar .cal-view-toggle, .cal-toolbar .cal-view-picker, .cal-toolbar #color-toggle { display: none !important; }
   .main-view { grid-template-columns: 1fr !important; }
   body { background: #fff; padding-bottom: 0; }
   .cal-card { box-shadow: none; border: 1px solid #999; }
@@ -533,7 +554,7 @@ tr.lab-matrix-editable:hover td { background: var(--accent-light); }
   .filter-bar-inner { flex-direction: column; gap: 8px; }
   .brand-card { align-self: flex-start; }
   .fbar-course { max-width: none; }
-  .tg-wrap, .tg-body { grid-template-columns: 46px repeat(5, 1fr); }
+  .tg-wrap, .tg-body { grid-template-columns: 46px repeat(var(--tg-days, 5), 1fr); }
 }
 /* Filter panel is collapsible on ALL screen sizes now, not just narrow
    ones — desktop users can minimize it too, to reclaim vertical space for

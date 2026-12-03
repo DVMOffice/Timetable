@@ -135,10 +135,17 @@
           <div class="cal-toolbar-right">
             <button class="fbar-reset hidden" id="add-session-btn" title="Add a new session">＋ Add Session</button>
             <button class="fbar-reset" id="color-toggle">🎨 Colors: On</button>
-            <div class="cal-view-toggle">
-              <button class="cal-view-btn" id="cal-month-btn">Month</button>
-              <button class="cal-view-btn active" id="cal-week-btn">Week</button>
-              <button class="cal-view-btn" id="cal-list-btn" title="Every session matching the filters, in date order">List</button>
+            <div class="cal-view-picker" id="cal-view-picker">
+              <button class="cal-view-current" id="cal-view-current" aria-haspopup="menu" aria-expanded="false" title="Choose a view. The page opens in the view you pick.">
+                <span id="cal-view-label">Working Week</span><span class="cal-view-caret">▾</span>
+              </button>
+              <div class="cal-view-menu hidden" id="cal-view-menu" role="menu">
+                <button class="cal-view-item" role="menuitem" data-view="day" title="One day at a time"><span class="cal-view-check"></span>Day</button>
+                <button class="cal-view-item" role="menuitem" data-view="workweek" title="Only the days of the working week (Mon–Fri)"><span class="cal-view-check"></span>Working Week</button>
+                <button class="cal-view-item" role="menuitem" data-view="week" title="The whole week, Monday to Sunday"><span class="cal-view-check"></span>Week</button>
+                <button class="cal-view-item" role="menuitem" data-view="month" title="The whole month"><span class="cal-view-check"></span>Month</button>
+                <button class="cal-view-item" role="menuitem" data-view="list" title="Every session matching the filters, in date order"><span class="cal-view-check"></span>List</button>
+              </div>
             </div>
           </div>
         </div>

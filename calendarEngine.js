@@ -45,10 +45,12 @@ const CalendarEngine = (() => {
   }
 
   // ── Week days (Mon-Fri) ────────────────────────────────────────
-  function buildWeekDays(refDate) {
+  // The Monday-based week containing refDate: 5 days (Mon–Fri, the working
+  // week) by default, or 7 (Mon–Sun) for the full Week view.
+  function buildWeekDays(refDate, count = 5) {
     const dow = (refDate.getDay()+6)%7;
     const mon = new Date(refDate); mon.setDate(refDate.getDate()-dow);
-    return Array.from({length:5}, (_,i) => new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i));
+    return Array.from({length:count}, (_,i) => new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i));
   }
 
   // ════════════════════════════════════════════════════════════
