@@ -94,15 +94,24 @@ after(() => { if (window) window.close(); });
 
 const opts = { skip: !hasExport && 'no local export' };
 
+// The view menu (Day / Working Week / Week / Month / List), as a person picks from it.
+const pickView = v => { byId('cal-view-current').click(); document.querySelector(`.cal-view-item[data-view="${v}"]`).click(); };
+
 test('the app boots and shows the whole semester', opts, async () => {
   assert.equal(window.Timetable.getAllSessions().length, fallCount);
   const sample = window.Timetable.getAllSessions().find(s => s.id === 'e2eA');
   assert.equal(sample.startTime, '08:30');
   assert.equal(sample.year, '2');
   assert.ok(document.querySelector('#calendar-body .tg-wrap'), 'week grid rendered');
-  byId('cal-month-btn').click();
+  assert.equal(document.querySelectorAll('#calendar-body .tg-day-head').length, 5, 'Working Week is Mon–Fri');
+  pickView('month');
   assert.ok(document.querySelector('#calendar-body .cal-month'), 'month grid rendered');
-  byId('cal-week-btn').click();
+  pickView('day');
+  assert.equal(document.querySelectorAll('#calendar-body .tg-day-head').length, 1, 'Day shows one day');
+  pickView('week');
+  assert.equal(document.querySelectorAll('#calendar-body .tg-day-head').length, 7, 'Week is Mon–Sun');
+  assert.equal(window.localStorage.getItem('timetable_view'), 'week', 'the picked view is remembered for next time');
+  pickView('workweek');
 });
 
 test('switching semester loads the other sessions', opts, async () => {
@@ -243,7 +252,7 @@ test('exports and the roster still work', opts, async () => {
 
 test('List view: every session matching the filters, in date order, next to Month and Week', async t => {
   if (!hasExport) return t.skip('no staging export');
-  byId('cal-list-btn').click();
+  pickView('list');
   await until(() => !byId('search-results-card').classList.contains('hidden'), 'list view');
   assert.equal(byId('cal-card').classList.contains('hidden'), true, 'the calendar is replaced by the list');
   const dates = [...document.querySelectorAll('.results-table tbody tr[data-id]')].map(tr => tr.cells[2].textContent + tr.cells[4].textContent);
@@ -251,6 +260,6 @@ test('List view: every session matching the filters, in date order, next to Mont
   assert.ok(dates.every((d, i) => !i || dates[i - 1] <= d), 'sorted by date and time');
   assert.match(document.querySelector('.results-count').textContent, /\d+ sessions?/);
   assert.ok(document.querySelectorAll('.results-week-row').length > 0, 'grouped under week headings');
-  byId('cal-week-btn').click();
+  pickView('workweek');
   await until(() => !byId('cal-card').classList.contains('hidden'), 'back to week');
 });

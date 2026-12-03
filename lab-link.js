@@ -5,7 +5,7 @@
 //   - Clinical Scheduler  → opens the lab screen
 //   - anyone else         → explains that only the Clinical Scheduler can open it
 // The admin also gets a "Clinical Scheduler" button to choose who that is.
-// The bottom-bar Administrator Login is unchanged. The database decides access.
+// The Administrator Login button is unchanged. The database decides access.
 (function () {
   'use strict';
   const client = window.TIMETABLE_SUPABASE;

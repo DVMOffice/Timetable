@@ -76,7 +76,12 @@
   // ════════════════════════════════════════════════════════════
   // STATE
   // ════════════════════════════════════════════════════════════
-  let calView     = 'week';
+  // The view the page opens in is the last one picked from the view menu.
+  const VIEWS = { day: 'Day', workweek: 'Working Week', week: 'Week', month: 'Month', list: 'List' };
+  const VIEW_KEY = 'timetable_view';
+  const savedView = localStorage.getItem(VIEW_KEY);
+  let calView     = VIEWS[savedView] ? savedView : 'workweek';
+  const isTimeGrid = v => v === 'day' || v === 'workweek' || v === 'week';
   let calDate     = new Date();
   const PHONE     = window.matchMedia ? window.matchMedia('(max-width: 600px)') : { matches: false };
   let phoneDayIdx = null;   // which weekday the phone Week view shows (0 = Mon)
@@ -339,7 +344,7 @@
         const u = updates[parseInt(item.dataset.idx)];
         if (!u || !u.sessionDate) return;
         calDate = new Date(u.sessionDate + 'T12:00:00');
-        setView('week');
+        if (!isTimeGrid(calView)) setView('workweek');
         syncSemesterToCalDate();
         renderAll();
       });
@@ -692,12 +697,17 @@
     return data;
   }
 
-  // Three views: Month, Week (calendars) and List (every session matching the
-  // filters, in date order). List used to appear only while searching; now it's
-  // always one click away, and changing a filter keeps whichever view you're in.
+  // Five views, picked from one menu like Outlook's: Day, Working Week
+  // (Mon–Fri), Week (Mon–Sun), Month, and List (every session matching the
+  // filters, in date order). Changing a filter keeps whichever view you're in.
   function setView(view) {
     calView = view;
-    ['month', 'week', 'list'].forEach(v => document.getElementById(`cal-${v}-btn`).classList.toggle('active', v === view));
+    document.getElementById('cal-view-label').textContent = VIEWS[view];
+    document.querySelectorAll('#cal-view-menu .cal-view-item').forEach(b => {
+      const on = b.dataset.view === view;
+      b.classList.toggle('active', on);
+      b.querySelector('.cal-view-check').textContent = on ? '✓' : '';
+    });
   }
   function renderAll() {
     const showList = calView === 'list';
@@ -865,6 +875,11 @@
     mobileSel.innerHTML = `<option value="all">All Weeks</option>` +
       Array.from({length: count}, (_,i) => i+1).map(w => `<option value="${w}">${weekButtonLabelSem(currentSemester, w)}</option>`).join('');
     mobileSel.value = filters.week;
+    // The chips are one strip that scrolls sideways: keep the chosen week in view.
+    requestAnimationFrame(() => {
+      const chip = document.querySelector('#week-pill-block .pill-btn.active'), strip = chip && chip.closest('.week-btn-lines');
+      if (strip) strip.scrollLeft = chip.offsetLeft - strip.offsetLeft - strip.clientWidth / 2 + chip.offsetWidth / 2;
+    });
   }
   document.getElementById('week-mobile-select').addEventListener('change', e => {
     document.querySelectorAll('#week-btn-row-1 .pill-btn, #week-btn-row-2 .pill-btn').forEach(b => b.classList.toggle('active', b.dataset.week===e.target.value));
@@ -872,7 +887,7 @@
     filters.weekSemester = currentSemester;
     if (e.target.value !== 'all') {
       calDate = weekMondaySem(currentSemester, parseInt(e.target.value));
-      if (calView !== 'list') setView('week');   // the List stays a list, just narrowed to that week
+      if (calView === 'month') setView('workweek');   // Day, Week and List stay as they are, just on that week
     }
     renderAll();
   });
@@ -886,7 +901,7 @@
       document.getElementById('week-mobile-select').value = btn.dataset.week;
       if (btn.dataset.week !== 'all') {
         calDate = weekMondaySem(currentSemester, parseInt(btn.dataset.week));
-        if (calView !== 'list') setView('week');   // the List stays a list, just narrowed to that week
+        if (calView === 'month') setView('workweek');   // Day, Week and List stay as they are, just on that week
       }
       renderAll();
     });
@@ -897,8 +912,20 @@
   // ════════════════════════════════════════════════════════════
   // COLOR TOGGLE
   // ════════════════════════════════════════════════════════════
+  // Lucide icons (ISC licence), inline so there is nothing extra to download.
+  const icon = body => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  const ICONS = {
+    palette: icon('<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>'),
+    moon: icon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+    sun: icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'),
+    sliders: icon('<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>'),
+    up: icon('<path d="m18 15-6-6-6 6"/>'), down: icon('<path d="m6 9 6 6 6-6"/>'),
+    panel: icon('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/>'),
+  };
   function updateColorToggleBtn() {
-    document.getElementById('color-toggle').textContent = `🎨 Colors: ${colorsOn ? 'On' : 'Off'}`;
+    const btn = document.getElementById('color-toggle');
+    btn.innerHTML = `${ICONS.palette}<span>Colours: ${colorsOn ? 'On' : 'Off'}</span>`;
+    btn.setAttribute('aria-pressed', String(colorsOn));
   }
   updateColorToggleBtn();
   document.getElementById('color-toggle').addEventListener('click', () => {
@@ -923,13 +950,21 @@
     if (calView === 'month') {
       labelEl.textContent = monthLabel(calDate);
       renderMonthView(el, data);
+    } else if (calView === 'day') {
+      const day = new Date(calDate.getFullYear(), calDate.getMonth(), calDate.getDate());
+      const sw = calcSemesterWeek(dateKey(day));
+      labelEl.textContent = `${sw.semester === 'winter' ? 'Winter' : 'Fall'} Week ${sw.week} : `
+        + day.toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+      el.style.setProperty('--tg-days', 1);
+      renderWeekView(el, [day], data);
     } else {
-      const days = buildWeekDays(calDate);
+      const days = buildWeekDays(calDate, calView === 'week' ? 7 : 5);
       const sw = calcSemesterWeek(dateKey(days[0]));
       labelEl.textContent = weekHeaderLabelSem(days, sw.semester, sw.week);
+      el.style.setProperty('--tg-days', days.length);
       if (PHONE.matches) {
-        // Phones: five day columns don't fit, so show one day with a Mon–Fri strip.
-        if (phoneDayIdx === null) { const t = days.findIndex(d => isToday(d)); phoneDayIdx = t >= 0 ? t : 0; }
+        // Phones: five (or seven) day columns don't fit, so show one day with a strip of the week's days.
+        if (phoneDayIdx === null || phoneDayIdx >= days.length) { const t = days.findIndex(d => isToday(d)); phoneDayIdx = t >= 0 ? t : 0; }
         renderWeekView(el, [days[phoneDayIdx]], data, { allDays: days, dayIdx: phoneDayIdx });
       } else {
         renderWeekView(el, days, data);
@@ -1260,15 +1295,15 @@
     const weekEvents = data.filter(s => days.some(d => dateKey(d) === s.date));
     const timeline = buildWeekTimeline(days, weekEvents);
     // One column per day shown (five normally, one on a phone).
-    const gridCols = phone ? ` style="grid-template-columns:46px repeat(${days.length}, 1fr)"` : '';
+    const gridCols = phone ? ` style="grid-template-columns:54px repeat(${days.length}, 1fr)"` : '';
 
     let html = phone ? `<div class="tg-daypick" role="tablist">${phone.allDays.map((d, i) =>
       `<button class="tg-daypick-btn${i === phone.dayIdx ? ' active' : ''}${isToday(d) ? ' today' : ''}" data-dayidx="${i}" role="tab" aria-selected="${i === phone.dayIdx}">`
-      + `<span>${DOW7[i]}</span><b>${d.getDate()}</b></button>`).join('')}</div>` : '';
+      + `<span>${d.toLocaleDateString('en-CA', { weekday: 'short' })}</span><b>${d.getDate()}</b></button>`).join('')}</div>` : '';
     html += `<div class="tg-wrap"${gridCols}><div class="tg-corner"></div>`;
     days.forEach(d => {
       const isTd = isToday(d);
-      html += `<div class="tg-day-head ${isTd?'today-head':''}"><div class="week-dow">${DOW7[(d.getDay() + 6) % 7]}</div><div class="week-date">${d.getDate()}</div></div>`;
+      html += `<div class="tg-day-head ${isTd?'today-head':''}"><div class="week-dow">${d.toLocaleDateString('en-CA', { weekday: days.length === 1 ? 'long' : 'short' })}</div><div class="week-date">${d.getDate()}</div></div>`;
     });
     html += `</div>`;
 
@@ -1532,26 +1567,45 @@
   // blank (nothing matches the stale week number anymore).
   function syncWeekFilterToCalDate() {
     const sw = syncSemesterToCalDate();
-    if (calView !== 'week' || filters.week === 'all') return;
+    if (!isTimeGrid(calView) || filters.week === 'all') return;
     filters.week = String(sw.week);
     filters.weekSemester = sw.semester;
     populateWeekButtons();
   }
 
-  document.getElementById('cal-prev').addEventListener('click', () => {
-    calDate = calView==='month' ? new Date(calDate.getFullYear(),calDate.getMonth()-1,1) : addDays(calDate,-7);
+  // ‹ › step by one day, one week or one month, depending on the view.
+  function stepCalendar(dir) {
+    if (calView === 'month') calDate = new Date(calDate.getFullYear(), calDate.getMonth() + dir, 1);
+    else calDate = addDays(calDate, calView === 'day' ? dir : 7 * dir);
     syncWeekFilterToCalDate();
     renderCalendar();
-  });
-  document.getElementById('cal-next').addEventListener('click', () => {
-    calDate = calView==='month' ? new Date(calDate.getFullYear(),calDate.getMonth()+1,1) : addDays(calDate,7);
-    syncWeekFilterToCalDate();
-    renderCalendar();
-  });
+  }
+  document.getElementById('cal-prev').addEventListener('click', () => stepCalendar(-1));
+  document.getElementById('cal-next').addEventListener('click', () => stepCalendar(1));
   document.getElementById('cal-today').addEventListener('click', () => { calDate = new Date(); syncWeekFilterToCalDate(); renderCalendar(); });
-  document.getElementById('cal-month-btn').addEventListener('click', () => { setView('month'); renderAll(); });
-  document.getElementById('cal-week-btn').addEventListener('click', () => { setView('week'); renderAll(); });
-  document.getElementById('cal-list-btn').addEventListener('click', () => { setView('list'); renderAll(); });
+
+  // The view menu. The view picked here is remembered, so the page opens in it next time.
+  (function wireViewMenu() {
+    const picker = document.getElementById('cal-view-picker');
+    const btn = document.getElementById('cal-view-current');
+    const menu = document.getElementById('cal-view-menu');
+    const open = show => {
+      menu.classList.toggle('hidden', !show);
+      picker.classList.toggle('open', show);
+      btn.setAttribute('aria-expanded', String(show));
+    };
+    btn.addEventListener('click', e => { e.stopPropagation(); open(menu.classList.contains('hidden')); });
+    menu.addEventListener('click', e => {
+      const item = e.target.closest('.cal-view-item'); if (!item) return;
+      open(false);
+      viewBeforeSearch = null;
+      localStorage.setItem(VIEW_KEY, item.dataset.view);
+      setView(item.dataset.view);
+      renderAll();
+    });
+    document.addEventListener('click', e => { if (!picker.contains(e.target)) open(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') open(false); });
+  })();
 
   // ════════════════════════════════════════════════════════════
   // SEARCH / RESET / CHIPS
@@ -3022,7 +3076,8 @@
     function syncFilterToggleLabel() {
       const inner = document.getElementById('filter-bar-inner');
       const isOpen = getComputedStyle(inner).display !== 'none';
-      filterToggleBtn.textContent = isOpen ? 'Filters ▴' : 'Filters ▾';
+      filterToggleBtn.innerHTML = `${ICONS.sliders}<span>${isOpen ? 'Hide filters' : 'Filters'}</span>${isOpen ? ICONS.up : ICONS.down}`;
+      filterToggleBtn.setAttribute('aria-expanded', String(isOpen));
     }
     filterToggleBtn.addEventListener('click', () => {
       document.getElementById('filter-bar-wrap').classList.toggle('toggled');
@@ -3039,8 +3094,8 @@
   function updateSideToggleBtn() {
     document.getElementById('main-view').classList.toggle('side-collapsed', sideCollapsed);
     const btn = document.getElementById('side-toggle-btn');
-    const arrow = sideCollapsed ? '‹' : '›';
-    btn.innerHTML = sideCollapsed ? `${arrow}<span class="toggle-label">&nbsp;Updates</span>` : `<span class="toggle-label">Updates&nbsp;</span>${arrow}`;
+    btn.innerHTML = `${ICONS.panel}<span class="toggle-label">Updates</span>`;
+    btn.classList.toggle('is-open', !sideCollapsed);
     btn.title = sideCollapsed ? 'Show Latest Updates / Data Export panel' : 'Hide Latest Updates / Data Export panel';
   }
   updateSideToggleBtn();
@@ -3056,11 +3111,12 @@
   // ════════════════════════════════════════════════════════════
   let darkMode = JSON.parse(localStorage.getItem('timetable_dark') || 'false');
   if (darkMode) document.documentElement.classList.add('dark');
-  document.getElementById('dark-toggle').textContent = darkMode ? '☀️' : '🌙';
+  const showDarkIcon = () => { document.getElementById('dark-toggle').innerHTML = darkMode ? ICONS.sun : ICONS.moon; };
+  showDarkIcon();
   document.getElementById('dark-toggle').addEventListener('click', () => {
     darkMode = !darkMode;
     document.documentElement.classList.toggle('dark', darkMode);
-    document.getElementById('dark-toggle').textContent = darkMode ? '☀️' : '🌙';
+    showDarkIcon();
     localStorage.setItem('timetable_dark', JSON.stringify(darkMode));
   });
 
@@ -3084,6 +3140,7 @@
   populateWeekButtons();
   populateCourseDropdown('all');
   updateAdminUI();
-  renderCalendar();
+  setView(calView);
+  renderAll();
 
 })();
