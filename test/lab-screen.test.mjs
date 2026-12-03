@@ -155,7 +155,7 @@ test('Melanie sees the week laid out like the sheet, with linked names and colou
   assert.ok(heads.includes('1st Year Tuesday Morning') && heads.includes('Instuctor'), 'headings exactly as in the sheet');
   const row = lab.closest('tr');
   const cells = [...row.querySelectorAll(`td[data-lab="${lab.dataset.lab}"]`)].map(td => td.textContent);
-  assert.deepEqual(cells, ['Bovine Lameness', '8:30-10:30 · Grp 1\n11:00-1:00 · Grp 2', 'Camargo (Bradley)', 'Peggy (Alex Rivera)', 'Bovine', '15 Cows', '']);
+  assert.deepEqual(cells, ['Bovine Lameness', '8:30-10:30 Grp 1\n11:00-1:00 Grp 2', 'Camargo (Bradley)', 'Peggy (Alex Rivera)', 'Bovine', '15 Cows', '']);
   const green = row.querySelector('span[style*="#00B050"]');
   assert.equal(green?.textContent, 'Alex Rivera', 'the intern is green, as in the sheet');
   assert.match(doc.querySelector('td.ls-events').textContent, /Stoney Rotation/);
@@ -301,4 +301,121 @@ test('open for testing: a signed-out visitor gets the schedule, with student nam
   } finally {
     await pg.query('update public.clinical_editor set open_for_testing = false');
   }
+});
+
+// ── Students on the group sheets and class lists ──
+async function seedClass() {
+  const [{ id: co }] = await asIdentity(SERVICE, `insert into public.cohorts (class_of, year_level, class_size) values (2027, 3, 3) returning id`);
+  const [{ id: set }] = await asIdentity(SERVICE, `insert into public.group_sets (cohort_id, name) values ($1, '2 Groups') returning id`, [co]);
+  const grp = async (label, pos) => (await asIdentity(SERVICE, `insert into public.student_groups (group_set_id, label, position) values ($1,$2,$3) returning id`, [set, label, pos]))[0].id;
+  const g1 = await grp('Group 1', 0), g2 = await grp('Group 2', 1);
+  const st = async (f, l) => (await asIdentity(SERVICE, `insert into public.students (cohort_id, first_name, last_name, email) values ($1,$2,$3,$4) returning id`, [co, f, l, `${f.toLowerCase()}@ucalgary.ca`]))[0].id;
+  const ana = await st('Ana', 'Lopez'), ben = await st('Ben', 'Okafor'), cara = await st('Cara', 'Singh');
+  for (const [s, g, p] of [[ana, g1, 0], [ben, g1, 1], [cara, g2, 0]]) await asIdentity(SERVICE, `insert into public.student_group_members (student_id, student_group_id, position) values ($1,$2,$3)`, [s, g, p]);
+  return { co, g1, g2, ana, ben, cara };
+}
+const groupsOfStudent = async id => (await asIdentity(SERVICE, `select g.label from public.student_group_members m join public.student_groups g on g.id = m.student_group_id where m.student_id = $1 order by 1`, [id])).map(r => r.label);
+async function openYear3(doc, sheet) {
+  doc.querySelector('[data-tab="year3"]').click();
+  (await until(() => [...doc.querySelectorAll('.ls-tab-pop button')].find(b => b.textContent === sheet), 'year 3 menu')).click();
+}
+async function fillAndSave(window, values) {
+  const doc = window.document;
+  for (const [id, v] of Object.entries(values)) { const el = doc.getElementById(id); el.value = v; el.dispatchEvent(new window.Event('input')); }
+  doc.getElementById('f-save').click();
+  await until(() => doc.getElementById('ls-modal').hidden, 'dialog closes after saving');
+}
+
+test('Melanie adds, moves and removes students on a group sheet; nobody is in two groups', async () => {
+  const s = await seedClass();
+  const window = await boot(MELANIE);
+  const doc = window.document;
+  await openYear3(doc, '2 Groups');
+  // One Add student button by the title; the dialog asks which group.
+  assert.equal(doc.querySelectorAll('#ls-add-student').length, 1);
+  const pickGroup = id => { doc.getElementById('f-group').value = id; doc.getElementById('f-group').dispatchEvent(new window.Event('change')); };
+
+  // Moving: Ana is in Group 1; adding her to Group 2 moves her (confirm says yes).
+  (await until(() => doc.getElementById('ls-add-student'), 'add button')).click();
+  await until(() => doc.getElementById('f-name'), 'add dialog');
+  assert.deepEqual([...doc.querySelectorAll('#f-group option')].map(o => o.textContent), ['Group 1', 'Group 2']);
+  pickGroup(s.g2);
+  assert.ok([...doc.querySelectorAll('#f-names option')].some(o => o.value === 'Ana Lopez'), 'class list is suggested');
+  doc.getElementById('f-name').value = 'ana lopez';
+  doc.getElementById('f-name').dispatchEvent(new window.Event('input'));
+  assert.match(doc.getElementById('f-hint').textContent, /Now in Group 1: adding moves them to Group 2/);
+  await fillAndSave(window, {});
+  assert.deepEqual(await groupsOfStudent(s.ana), ['Group 2'], 'moved, not copied');
+
+  // A new name goes onto the class list, then into the group.
+  (await until(() => doc.getElementById('ls-add-student'), 'redrawn')).click();
+  await until(() => doc.getElementById('f-name'), 'add dialog');
+  pickGroup(s.g1);
+  doc.getElementById('f-name').value = 'Mary Ann Smith';
+  doc.getElementById('f-name').dispatchEvent(new window.Event('input'));
+  assert.equal(doc.getElementById('f-new').hidden, false, 'new-student fields shown');
+  assert.equal(doc.getElementById('f-first').value, 'Mary Ann');
+  assert.equal(doc.getElementById('f-last').value, 'Smith');
+  await fillAndSave(window, { 'f-email': 'mary.smith@ucalgary.ca' });
+  const [mary] = await asIdentity(SERVICE, `select id, email, cohort_id from public.students where first_name = 'Mary Ann' and last_name = 'Smith'`);
+  assert.equal(mary.email, 'mary.smith@ucalgary.ca');
+  assert.equal(mary.cohort_id, s.co);
+  assert.deepEqual(await groupsOfStudent(mary.id), ['Group 1']);
+  assert.ok(await until(() => doc.getElementById('ls-main').textContent.includes('Mary Ann Smith'), 'shown on the sheet'));
+
+  // Removing from a group keeps them on the class list.
+  (await until(() => doc.querySelector(`[data-unmember="${s.ben}|${s.g1}"]`), 'remove button')).click();
+  await until(() => !doc.querySelector(`[data-unmember="${s.ben}|${s.g1}"]`), 'Ben gone from the sheet');
+  assert.deepEqual(await groupsOfStudent(s.ben), []);
+  assert.equal((await asIdentity(SERVICE, `select count(*)::int n from public.students where id = $1`, [s.ben]))[0].n, 1, 'still on the class list');
+
+  // The Assessment sheet shows the same groups, with the same controls.
+  await openYear3(doc, 'Assessments 2 Groups');
+  await until(() => doc.querySelector(`[data-unmember="${s.ana}|${s.g2}"]`), 'Ana under Group 2 on the assessment sheet');
+  // Every History entry is recorded.
+  const logged = await asIdentity(SERVICE, `select distinct table_name from public.clinical_changes where table_name in ('students','student_group_members')`);
+  assert.equal(logged.length, 2, 'changes go to History');
+});
+
+test('Melanie adds, edits and removes students on the class list', async () => {
+  const window = await boot(MELANIE);
+  const doc = window.document;
+  await openYear3(doc, 'Class list');
+  (await until(() => doc.getElementById('ls-add-student'), 'Add student button')).click();
+  await until(() => doc.getElementById('f-first'), 'student dialog');
+  // The same name twice is refused in plain words.
+  doc.getElementById('f-first').value = 'Cara'; doc.getElementById('f-last').value = 'Singh';
+  doc.getElementById('f-save').click();
+  assert.match(await until(() => doc.getElementById('f-status')?.className.includes('error') && doc.getElementById('f-status').textContent, 'error'), /already on the Class of 2027 list/);
+  await fillAndSave(window, { 'f-first': 'Dev', 'f-last': 'Patel', 'f-email': 'dev@ucalgary.ca' });
+  const [dev] = await asIdentity(SERVICE, `select id from public.students where first_name = 'Dev' and last_name = 'Patel'`);
+  assert.ok(dev, 'added');
+
+  // Edit a name and email.
+  const [cara] = await asIdentity(SERVICE, `select id from public.students where first_name = 'Cara'`);
+  (await until(() => doc.querySelector(`[data-student="${cara.id}"]`), 'Cara row')).click();
+  assert.match(await until(() => doc.querySelector('#ls-modal .ls-hint')?.textContent, 'groups hint'), /Group 2 \(2 Groups\)/);
+  await fillAndSave(window, { 'f-first': 'Kara', 'f-email': 'kara.singh@ucalgary.ca' });
+  const [after] = await asIdentity(SERVICE, `select first_name, email from public.students where id = $1`, [cara.id]);
+  assert.deepEqual(after, { first_name: 'Kara', email: 'kara.singh@ucalgary.ca' });
+
+  // Removing from the class list takes them off every group sheet too.
+  (await until(() => doc.querySelector(`[data-student="${cara.id}"]`), 'Kara row')).click();
+  (await until(() => doc.getElementById('f-danger'), 'remove button')).click();
+  await until(() => doc.getElementById('ls-modal').hidden, 'removed');
+  assert.deepEqual(await groupsOfStudent(cara.id), []);
+  assert.equal((await asIdentity(SERVICE, `select count(*)::int n from public.students where id = $1`, [cara.id]))[0].n, 0);
+});
+
+test('the admin sees group sheets and class lists without any add, edit or remove controls', async () => {
+  const ADMIN = { role: 'authenticated', uid: randomUUID(), email: 'dvmprogram@ucalgary.ca' };
+  const window = await boot(ADMIN);
+  const doc = window.document;
+  await until(() => !doc.getElementById('ls-toolbar').hidden, 'loaded');
+  await openYear3(doc, '2 Groups');
+  await until(() => doc.getElementById('ls-main').textContent.includes('Ana Lopez'), 'names shown to the admin');
+  assert.equal(doc.querySelector('#ls-add-student, [data-unmember]'), null);
+  await openYear3(doc, 'Class list');
+  await until(() => doc.getElementById('ls-main').textContent.includes('Ana'), 'class list');
+  assert.equal(doc.querySelector('#ls-add-student, [data-student]'), null);
 });

@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Lab Scheduling · UCVM</title>
+<meta name="theme-color" content="#B91C1C" />
 <link rel="stylesheet" href="lab-scheduling.css" />
 <script>
   // Same dark-mode preference as the timetable.
@@ -12,33 +13,42 @@
 </head>
 <body>
   <header class="ls-top">
-    <a class="ls-back" href="index.html">← Timetable</a>
-    <h1 class="ls-title">Spy Hill Labs Schedule <span class="ls-sub" id="ls-updated"></span></h1>
+    <a class="ls-back" href="index.html" title="Back to the timetable"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span>Timetable</span></a>
+    <img class="ls-logo" src="assets/ucalgary-logo.png" alt="University of Calgary" />
+    <span class="ls-divider" aria-hidden="true"></span>
+    <div class="ls-titles">
+      <h1 class="ls-title">Spy Hill Labs Schedule</h1>
+      <span class="ls-sub" id="ls-updated"></span>
+    </div>
     <div class="ls-top-right">
       <span class="ls-user" id="ls-user"></span>
-      <button class="ls-icon" id="ls-dark" title="Toggle dark mode">🌙</button>
+      <button class="ls-icon" id="ls-dark" title="Toggle dark mode"></button>
     </div>
   </header>
 
   <div class="ls-toolbar" id="ls-toolbar" hidden>
     <div class="ls-week-nav">
-      <button class="ls-btn" id="ls-prev" title="Previous week">‹</button>
-      <select class="ls-select" id="ls-week"></select>
-      <button class="ls-btn" id="ls-next" title="Next week">›</button>
-      <select class="ls-select" id="ls-day" title="Show one day's columns (handy on a phone)"><option value="">All days</option></select>
-      <label class="ls-check"><input type="checkbox" id="ls-allweeks"> Whole year</label>
-      <button class="ls-btn ls-filter-toggle" id="ls-filter-toggle" aria-expanded="false">Filters ▾</button>
+      <div class="ls-weeknav">
+        <button class="ls-nav-btn" id="ls-prev" title="Previous week" aria-label="Previous week"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+        <select class="ls-week-select" id="ls-week" aria-label="Week"></select>
+        <button class="ls-nav-btn" id="ls-next" title="Next week" aria-label="Next week"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+      </div>
+      <label class="ls-switch" title="Show every week of the year at once"><input type="checkbox" id="ls-allweeks"><span class="ls-switch-track"></span>Whole year</label>
+      <label class="ls-field-box" title="Show one day's columns"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+        <select class="ls-select" id="ls-day" aria-label="Day"><option value="">All days</option></select><svg class="ic ic-sm ls-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <span class="ls-spacer"></span>
+      <button class="ls-btn ls-filter-toggle" id="ls-filter-toggle" aria-expanded="false">Filters</button>
+      <button class="ls-btn ls-primary" id="ls-add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg><span>Add lab</span></button>
     </div>
     <div class="ls-filters">
-      <select class="ls-select" id="ls-f-year"><option value="">All years</option><option>1</option><option>2</option><option>3</option></select>
-      <select class="ls-select" id="ls-f-course"><option value="">All courses</option></select>
-      <input class="ls-input" id="ls-f-person" list="ls-people-list" placeholder="Instructor / tech">
-      <select class="ls-select" id="ls-f-space"><option value="">All spaces</option></select>
-      <select class="ls-select" id="ls-f-resource"><option value="">All resources</option></select>
-      <input class="ls-input" id="ls-f-text" placeholder="Search labs">
-      <label class="ls-check ls-clash-filter"><input type="checkbox" id="ls-f-clash"> Only conflicts <span class="ls-badge" id="ls-clash-count" hidden></span></label>
-      <button class="ls-btn" id="ls-f-clear">Clear</button>
-      <button class="ls-btn ls-primary" id="ls-add">＋ Add lab</button>
+      <label class="ls-field-box ls-search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="ls-input" id="ls-f-text" placeholder="Search labs" aria-label="Search labs"></label>
+      <label class="ls-field-box"><select class="ls-select" id="ls-f-year" aria-label="Year"><option value="">All years</option><option>1</option><option>2</option><option>3</option></select><svg class="ic ic-sm ls-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <label class="ls-field-box"><select class="ls-select" id="ls-f-course" aria-label="Course"><option value="">All courses</option></select><svg class="ic ic-sm ls-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <label class="ls-field-box"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><input class="ls-input" id="ls-f-person" list="ls-people-list" placeholder="Instructor / tech" aria-label="Instructor or tech"></label>
+      <label class="ls-field-box"><select class="ls-select" id="ls-f-space" aria-label="Space"><option value="">All spaces</option></select><svg class="ic ic-sm ls-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <label class="ls-field-box"><select class="ls-select" id="ls-f-resource" aria-label="Animals and resources"><option value="">All resources</option></select><svg class="ic ic-sm ls-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></label>
+      <label class="ls-chip-toggle ls-clash-filter"><input type="checkbox" id="ls-f-clash"><svg class="ic ic-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Only conflicts <span class="ls-badge" id="ls-clash-count" hidden></span></label>
+      <button class="ls-btn ls-ghost" id="ls-f-clear">Clear</button>
     </div>
   </div>
 

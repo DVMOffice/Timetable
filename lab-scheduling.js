@@ -98,6 +98,23 @@
     if (s.bold) parts.push('font-weight:700');
     return parts.length ? ` style="${parts.join(';')}"` : '';
   };
+  // Lucide icons (ISC licence), inline so there is nothing extra to download.
+  const icon = (body, cls = 'ic') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+  const ICONS = {
+    moon: icon('<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>'),
+    sun: icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'),
+    sliders: icon('<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>'),
+    x: icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+    book: icon('<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'),
+    clock: icon('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
+    users: icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
+    pin: icon('<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>'),
+    leaf: icon('<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>'),
+    note: icon('<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>'),
+    palette: icon('<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>'),
+    plus: icon('<path d="M5 12h14"/><path d="M12 5v14"/>', 'ic ic-sm'),
+    up: icon('<path d="m18 15-6-6-6 6"/>', 'ic ic-sm'), down: icon('<path d="m6 9 6 6 6-6"/>', 'ic ic-sm'),
+  };
   const span = (text, color) => (css(color) ? `<span style="color:${css(color)}">${esc(text)}</span>` : esc(text));
   const runsHtml = (text, runs) => (runs && runs.length ? runs.map(r => span(r.text, r.color)).join('') : esc(text));
 
@@ -176,7 +193,7 @@
     });
     fillLists();
     const last = labs.reduce((m, l) => (l.updated_at > m ? l.updated_at : m), '');
-    $('ls-updated').textContent = last ? `— last updated ${new Date(last).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
+    $('ls-updated').textContent = last ? `Last updated ${new Date(last).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}` : '';
   }
 
   function fillLists() {
@@ -236,7 +253,7 @@
     const ours = list.map(s => slotText(s.a, s.b));
     const sheet = master.map(t => slotText(t.start, t.end));
     const differs = sheet.length && sheet.slice().sort().join() !== ours.slice().sort().join();
-    return list.map(s => `${esc(slotText(s.a, s.b))}${s.groups.length ? ` <span class="ls-grp">· ${esc([...new Set(s.groups)].join(' / '))}</span>` : ''}`).join('\n')
+    return list.map(s => `${esc(slotText(s.a, s.b))}${s.groups.length ? ` <span class="ls-grp">${esc([...new Set(s.groups)].join(' / '))}</span>` : ''}`).join('\n')
       + (differs ? `<span class="ls-flag" title="The Spy Hill sheet said ${esc(sheet.join(', '))}. The timetable (shown) says ${esc(ours.join(', '))}.">⚠</span>` : '');
   }
   function instructorsHtml(lab) {
@@ -299,7 +316,10 @@
   }
 
   // ── Master tab: the Lab Schedule sheet ────────────────────────────────
+  // Phones get the week as cards: the sheet's columns don't fit a narrow screen.
+  const PHONE = window.matchMedia ? window.matchMedia('(max-width: 700px)') : { matches: false };
   function renderMaster() {
+    if (PHONE.matches) return renderMasterCards();
     const weeks = S.allWeeks || filtersActive() ? S.weeks : S.weeks.filter(w => w.week_start === S.week);
     const VG = visibleGroups();
     const dayRow = `<tr class="ls-dayrow"><th colspan="2"></th>${VG.map(g => `<th colspan="${g.cols.length}">${esc(g.day)}</th>`).join('')}</tr>`;
@@ -311,12 +331,51 @@
     }
     const who = $('ls-f-person').value.trim();
     const banner = who ? `<div class="ls-banner">Showing every lab with <b>${esc(who)}</b>, all year (${countFor(who)} labs). <button class="ls-btn" data-clear-person>Show everyone</button></div>` : '';
-    $('ls-main').innerHTML = banner + `<div class="ls-sheet-wrap"><table class="ls-sheet"><thead>${dayRow}${headRow}</thead><tbody>${body}</tbody></table></div>`
+    $('ls-main').innerHTML = banner + `<div class="ls-sheet-wrap"><table class="ls-sheet ls-master"><thead>${dayRow}${headRow}</thead><tbody>${body}</tbody></table></div>`
       + (shown ? '' : `<p class="ls-message">No labs match these filters.</p>`);
     wireLabCells();
   }
 
   const countFor = () => S.labs.filter(labMatches).length;
+
+  function renderMasterCards() {
+    const weeks = S.allWeeks || filtersActive() ? S.weeks : S.weeks.filter(w => w.week_start === S.week);
+    const who = $('ls-f-person').value.trim();
+    let html = who ? `<div class="ls-banner">Showing every lab with <b>${esc(who)}</b>, all year (${countFor(who)} labs). <button class="ls-btn" data-clear-person>Show everyone</button></div>` : '';
+    let shown = 0;
+    for (const w of weeks) {
+      const end = addDays(w.week_start, 6);
+      let labs = S.labs.filter(l => l.date >= w.week_start && l.date <= end);
+      if (filtersActive()) labs = labs.filter(labMatches);
+      const ev = S.events.filter(e => e.week_start === w.week_start).sort((a, b) => a.position - b.position);
+      if (!labs.length && (filtersActive() || weeks.length > 1)) continue;
+      shown++;
+      if (weeks.length > 1) html += `<h2 class="ls-card-week">Week of ${esc(fmtDay(w.week_start))}</h2>`;
+      html += `<div class="ls-weekstrip ls-editable" data-events="${w.week_start}" title="Click to edit this week's events"><b>Other weekly events</b>${ev.length ? ev.map(e => runsHtml(e.text, e.style?.runs)).join('<br>') : '<span class="ls-empty">None</span>'}</div>`;
+      for (const g of visibleGroups()) {
+        const gl = labs.filter(l => l.day_group === g.key).sort((a, b) => a.sheet_row - b.sheet_row);
+        if (!gl.length) continue;
+        const courses = [...new Set(gl.map(l => l.course_code || l.style.courseLabel).filter(Boolean))];
+        html += `<div class="ls-card-day"><span>${esc(g.day)} · ${esc(fmtDay(gl[0].date))}</span>${courses.map(c => `<span class="ls-card-course">${esc(c)}</span>`).join('')}</div>`;
+        for (const lab of gl) {
+          const rows = [['Time', 'time'], ['Instructor', 'instructors'], ['Tech', 'tech'], ['Space', 'space'], ['Animals', 'resources'], ['Hours', 'hours']]
+            .map(([label, f]) => [label, f, FIELD_HTML[f](lab)]).filter(([, , h]) => String(h).trim());
+          const clashField = Object.keys(lab.clash).find(f => lab.clash[f].length);
+          const fill = css(lab.style.cells?.lab?.fill) || css(decorFill(w, g.key));
+          html += `<article class="ls-card${clashField ? ' ls-card-clash' : ''}" data-lab="${lab.id}"${fill ? ` style="border-left-color:${fill}"` : ''}>
+            <h3>${esc(lab.topic)}${lab.needs_review ? `<span class="ls-flag" title="${esc(lab.needs_review)}">⚑</span>` : ''}
+              ${clashField ? `<button class="ls-clash-badge" data-lab="${lab.id}" data-clash="${lab.id}|${clashField}">⚠ ${lab.conflicts.length} conflict${lab.conflicts.length > 1 ? 's' : ''}</button>` : ''}</h3>
+            <dl>${rows.map(([label, , h]) => `<dt>${label}</dt><dd>${h}</dd>`).join('')}</dl></article>`;
+        }
+        const tot = totalsText(totals(gl));
+        if (tot) html += `<div class="ls-card-total"><b>Animals / resources</b> ${tot}</div>`;
+      }
+    }
+    $('ls-main').innerHTML = html + (shown ? '' : `<p class="ls-message">No labs match these filters.</p>`);
+    wireLabCells();
+  }
+  // The sheet's background colour for a day's lab column that week (used for the card's edge).
+  const decorFill = (w, key) => (w.style?.groups?.[key] || {}).bg;
   // The Day dropdown: one column group, or all six as in the sheet.
   const visibleGroups = () => { const k = $('ls-day').value; return k ? GROUPS.filter(g => g.key === k) : GROUPS; };
 
@@ -473,7 +532,6 @@
         <td><input class="ls-input" value="${esc(c.coordinators_note || '')}" data-note="${c.code}" placeholder="e.g. (new Ricard)" style="width:150px"></td></tr>`;
     }).join('');
     $('ls-main').innerHTML = `<div class="ls-sheet-title">Courses and Coordinators</div>
-      <p class="ls-note">Each coordinator is a link to one person. Change a person's name once (in any lab) and it changes here and everywhere else. Course names come from the timetable's course list.</p>
       <div class="ls-table-wrap"><table class="ls-table"><thead><tr><th>Course</th><th>Name</th><th>Coordinators</th><th>Note</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     $('ls-main').querySelectorAll('[data-uncoord]').forEach(b => b.onclick = async () => {
       const [code, pid] = b.dataset.uncoord.split('|');
@@ -518,7 +576,6 @@
       });
     }
     $('ls-main').innerHTML = `<div class="ls-sheet-title">${esc(tab.title || tab.name)}</div>
-      <p class="ls-note">Generated from the Lab Schedule (master): change a lab there and this sheet follows. Group cells come from the timetable rows each lab is linked to.</p>
       <div class="ls-sheet-wrap"><table class="ls-sheet"><thead><tr><th>Date</th><th>Lab</th><th>Instructor</th><th colspan="99">Time/ Group</th></tr></thead>
       <tbody>${html || '<tr><td colspan="5" class="ls-empty">No labs.</td></tr>'}</tbody></table></div>`;
     wireLabCells();
@@ -539,11 +596,22 @@
     const n = Math.max(...groups.map(g => g.members.length));
     const head = groups.map(g => `<th${withMarks ? ' colspan="2"' : ''}>${esc(g.label)}${g.time_pattern ? `<div class="ls-empty">${esc(g.time_pattern)}</div>` : ''}</th>`).join('');
     const sub = withMarks ? `<tr>${groups.map(() => '<th>Name</th><th>Assessment Mark</th>').join('')}</tr>` : '';
+    const edit = !S.readOnly;
+    const nameCell = (g, sid) => !sid ? '' : edit
+      ? `<span class="ls-member">${esc(studentName(sid))}<button class="ls-member-x" data-unmember="${sid}|${g.id}" title="Remove from ${esc(g.label)} (they stay on the class list)" aria-label="Remove">${ICONS.x}</button></span>`
+      : esc(studentName(sid));
     let rows = '';
-    for (let i = 0; i < n; i++) rows += `<tr>${groups.map(g => `<td>${g.members[i] ? esc(studentName(g.members[i])) : ''}</td>${withMarks ? '<td></td>' : ''}`).join('')}</tr>`;
-    $('ls-main').innerHTML = `<div class="ls-sheet-title">${esc(tab.name)} · Class of ${co.class_of}</div>
-      ${withMarks ? '<p class="ls-note">Same groups as the group sheet (linked, not copied). The Assessment Mark column is empty, as in the workbook; marks are not stored here.</p>' : ''}
+    for (let i = 0; i < n; i++) rows += `<tr>${groups.map(g => `<td>${nameCell(g, g.members[i])}</td>${withMarks ? '<td></td>' : ''}`).join('')}</tr>`;
+    $('ls-main').innerHTML = `<div class="ls-title-row"><div class="ls-sheet-title">${esc(tab.name)} · Class of ${co.class_of}</div>
+      ${edit ? `<button class="ls-btn ls-primary" id="ls-add-student">${ICONS.plus}Add student</button>` : ''}</div>
       <div class="ls-table-wrap"><table class="ls-table"><thead><tr>${head}</tr>${sub}</thead><tbody>${rows}</tbody></table></div>`;
+    if ($('ls-add-student')) $('ls-add-student').onclick = () => addToGroupDialog(co, groups);
+    $('ls-main').querySelectorAll('[data-unmember]').forEach(b => b.onclick = async () => {
+      const [sid, gid] = b.dataset.unmember.split('|');
+      const g = groups.find(x => x.id === gid);
+      if (!confirm(`Remove ${studentName(sid)} from ${g.label}? They stay on the Class of ${co.class_of} list.`)) return;
+      await run(sb.from('student_group_members').delete().eq('student_id', sid).eq('student_group_id', gid), `${studentName(sid)} removed from ${g.label}`);
+    });
   }
   function renderAZ(year) {
     const co = cohortFor(year); if (!co) { $('ls-main').innerHTML = '<p class="ls-message">No class list imported.</p>'; return; }
@@ -552,16 +620,147 @@
     const rows = S.students.filter(s => s.cohort_id === co.id).sort((a, b) => a.last_name.localeCompare(b.last_name) || a.first_name.localeCompare(b.first_name))
       .map(s => `<tr><td>${esc(`${s.first_name} ${s.last_name}`)}</td>${sets.map(set => `<td>${esc(groupOf(s.id, set))}</td>`).join('')}</tr>`).join('');
     $('ls-main').innerHTML = `<div class="ls-sheet-title">Year ${year} Labs - Student Groups Alphabetical</div>
-      <p class="ls-note">Generated from the group sheets, so it can't disagree with them.</p>
       <div class="ls-table-wrap"><table class="ls-table"><thead><tr><th>Name</th>${sets.map(s => `<th>${esc(s.name.replace(/ of \d+$/, ''))}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
   }
   function renderStudents(year, tab) {
     const co = cohortFor(year); if (!co) { $('ls-main').innerHTML = '<p class="ls-message">No class list imported.</p>'; return; }
     const rows = S.students.filter(s => s.cohort_id === co.id).sort((a, b) => a.last_name.localeCompare(b.last_name))
-      .map(s => `<tr><td>${esc(s.first_name)}</td><td>${esc(s.last_name)}</td><td>${esc(s.email || '')}</td></tr>`).join('');
-    $('ls-main').innerHTML = `<div class="ls-sheet-title">${esc(tab.name)} · Class of ${co.class_of}</div>
+      .map(s => `<tr${S.readOnly ? '' : ` class="ls-editable-row" data-student="${s.id}" title="Click to edit or remove"`}><td>${esc(s.first_name)}</td><td>${esc(s.last_name)}</td><td>${esc(s.email || '')}</td></tr>`).join('');
+    $('ls-main').innerHTML = `<div class="ls-title-row"><div class="ls-sheet-title">${esc(tab.name)} · Class of ${co.class_of}</div>
+      ${S.readOnly ? '' : `<button class="ls-btn ls-primary" id="ls-add-student">${ICONS.plus}Add student</button>`}</div>
       <p class="ls-note">Year ${year} Class of ${co.class_of} · Academic year: 2026-2027 · No. of students: ${co.class_size ?? '—'}${co.mailing_list ? ` · Mailman list: ${esc(co.mailing_list)}` : ''}</p>
       <div class="ls-table-wrap"><table class="ls-table"><thead><tr><th>First name</th><th>Last name</th><th>email</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    if ($('ls-add-student')) $('ls-add-student').onclick = () => studentDialog(co, null);
+    $('ls-main').querySelectorAll('[data-student]').forEach(tr => tr.onclick = () => studentDialog(co, S.students.find(x => x.id === tr.dataset.student)));
+  }
+
+  // ── Adding, moving and removing students ──────────────────────────────
+  // A student is stored once, on their year's class list; a group sheet only points at them.
+  function formDialog({ title, sub = '', body, saveLabel = 'Save', danger = '', onSave, onDanger, wire }) {
+    $('ls-modal').innerHTML = `<div class="ls-dialog" role="dialog" aria-modal="true" style="width:min(520px,100%)">
+      <header><div><h2>${esc(title)}</h2><p class="ls-dialog-sub">${esc(sub)}</p></div>
+        <button class="ls-btn ls-ghost ls-icon-btn" id="f-close" title="Close" aria-label="Close">${ICONS.x}</button></header>
+      <div class="ls-body">${body}</div>
+      <footer><div>${danger ? `<button class="ls-btn ls-danger" id="f-danger">${esc(danger)}</button>` : ''}</div>
+        <div class="ls-inline"><span class="ls-status" id="f-status"></span><button class="ls-btn" id="f-cancel">Cancel</button><button class="ls-btn ls-primary" id="f-save">${esc(saveLabel)}</button></div></footer></div>`;
+    $('ls-modal').hidden = false;
+    const close = () => { $('ls-modal').hidden = true; $('ls-modal').innerHTML = ''; };
+    $('f-close').onclick = close; $('f-cancel').onclick = close;
+    const busy = async fn => {
+      const st = $('f-status'); st.className = 'ls-status'; st.textContent = 'Saving…';
+      try { if (await fn()) close(); else st.textContent = ''; } catch (err) { st.className = 'ls-status error'; st.textContent = err.message; }
+    };
+    $('f-save').onclick = () => busy(onSave);
+    if (danger) $('f-danger').onclick = () => busy(onDanger);
+    if (wire) wire();
+    $('ls-modal').querySelector('input')?.focus();
+  }
+  const fullName = s => `${s.first_name} ${s.last_name}`;
+  const nameKey = t => t.trim().replace(/\s+/g, ' ').toLowerCase();
+  // "Mary Ann Smith" → first "Mary Ann", last "Smith" (fixable in the form before saving).
+  const splitName = t => { const w = t.trim().split(/\s+/); return w.length < 2 ? [w[0] || '', ''] : [w.slice(0, -1).join(' '), w[w.length - 1]]; };
+  const friendly = (error, co, name) => (error.code === '23505' ? `${name} is already on the Class of ${co.class_of} list.` : error.message);
+  async function insertStudent(co, first, last, email) {
+    if (!first || !last) throw new Error('A first and a last name are both needed');
+    const { data, error } = await sb.from('students').insert({ cohort_id: co.id, first_name: first, last_name: last, email: email || null }).select().single();
+    if (error) throw new Error(friendly(error, co, `${first} ${last}`));
+    return data;
+  }
+
+  function addToGroupDialog(co, groups) {
+    const set = S.groupSets.find(x => x.id === groups[0].group_set_id);
+    const chosen = () => groups.find(g => g.id === $('f-group').value);
+    const classList = S.students.filter(s => s.cohort_id === co.id).sort((a, b) => a.last_name.localeCompare(b.last_name));
+    const groupOfStudent = sid => groups.find(g => g.members.includes(sid));
+    formDialog({
+      title: 'Add a student', sub: `${set?.name || ''} · Class of ${co.class_of}`, saveLabel: 'Add to group',
+      body: `<div class="ls-grid2"><label class="ls-field" style="grid-column:1/-1"><span>Student</span><input id="f-name" list="f-names" autocomplete="off" placeholder="Start typing a name from the class list"></label>
+        <label class="ls-field" style="grid-column:1/-1"><span>Group</span><select id="f-group">${groups.map(g => `<option value="${g.id}">${esc(g.label)}${g.time_pattern ? ` (${esc(g.time_pattern)})` : ''}</option>`).join('')}</select></label></div>
+        <datalist id="f-names">${classList.map(s => `<option value="${esc(fullName(s))}">${esc(groupOfStudent(s.id)?.label || 'Not in a group yet')}</option>`).join('')}</datalist>
+        <p class="ls-hint" id="f-hint">Pick someone from the Class of ${co.class_of} list, or type a new name to add them to it.</p>
+        <div class="ls-grid2" id="f-new" hidden>
+          <label class="ls-field"><span>First name</span><input id="f-first"></label>
+          <label class="ls-field"><span>Last name</span><input id="f-last"></label>
+          <label class="ls-field" style="grid-column:1/-1"><span>Email <small>(optional)</small></span><input id="f-email" type="email" placeholder="name@ucalgary.ca"></label>
+        </div>`,
+      wire: () => {
+        const match = () => classList.find(s => nameKey(fullName(s)) === nameKey($('f-name').value));
+        $('f-name').addEventListener('change', () => {
+          // Picking someone who is already in a group starts the picker on another group.
+          const s = match(), now = s && groupOfStudent(s.id);
+          if (now && now.id === $('f-group').value) { const other = groups.find(g => g.id !== now.id); if (other) $('f-group').value = other.id; }
+          $('f-name').oninput();
+        });
+        $('f-name').oninput = $('f-group').onchange = () => {
+          const group = chosen();
+          const typed = $('f-name').value.trim(), s = match(), hint = $('f-hint');
+          $('f-new').hidden = !typed || !!s;
+          hint.className = 'ls-hint';
+          if (!typed) hint.textContent = `Pick someone from the Class of ${co.class_of} list, or type a new name to add them to it.`;
+          else if (s) {
+            const now = groupOfStudent(s.id);
+            hint.textContent = !now ? `On the class list, not in a group yet.` : now.id === group.id ? `Already in ${group.label}.` : `Now in ${now.label}: adding moves them to ${group.label}.`;
+            if (now && now.id !== group.id) hint.className = 'ls-hint ls-hint-warn';
+          } else {
+            const [f, l] = splitName(typed); $('f-first').value = f; $('f-last').value = l;
+            hint.textContent = `Not on the Class of ${co.class_of} list yet: they'll be added to it, then to ${group.label}. Check the first and last name.`;
+          }
+        };
+      },
+      onSave: async () => {
+        if (!$('f-name').value.trim()) throw new Error('Type or pick a name');
+        const group = chosen();
+        let student = match(), moveFrom = null;
+        function match() { return classList.find(s => nameKey(fullName(s)) === nameKey($('f-name').value)); }
+        if (student) {
+          const now = groupOfStudent(student.id);
+          if (now?.id === group.id) throw new Error(`${fullName(student)} is already in ${group.label}`);
+          if (now && !confirm(`Move ${fullName(student)} from ${now.label} to ${group.label}?`)) return false;
+          moveFrom = now;
+        } else {
+          student = await insertStudent(co, $('f-first').value.trim(), $('f-last').value.trim(), $('f-email').value.trim());
+        }
+        if (moveFrom) {
+          const { error } = await sb.from('student_group_members').delete().eq('student_id', student.id).eq('student_group_id', moveFrom.id);
+          if (error) throw new Error(error.message);
+        }
+        const position = Math.max(-1, ...S.members.filter(m => m.student_group_id === group.id).map(m => m.position)) + 1;
+        const { error } = await sb.from('student_group_members').insert({ student_id: student.id, student_group_id: group.id, position });
+        if (error) throw new Error(error.message);
+        toast(moveFrom ? `${fullName(student)} moved to ${group.label}` : `${fullName(student)} added to ${group.label}`);
+        await refresh();
+        return true;
+      },
+    });
+  }
+
+  function studentDialog(co, student) {
+    const inGroups = student ? S.members.filter(m => m.student_id === student.id).map(m => S.groups.find(g => g.id === m.student_group_id)).filter(Boolean)
+      .map(g => `${g.label} (${S.groupSets.find(x => x.id === g.group_set_id)?.name || ''})`) : [];
+    formDialog({
+      title: student ? 'Edit student' : 'Add a student', sub: `Class of ${co.class_of}`, saveLabel: student ? 'Save changes' : 'Add student',
+      danger: student ? 'Remove from class list' : '',
+      body: `<div class="ls-grid2">
+          <label class="ls-field"><span>First name</span><input id="f-first" value="${esc(student?.first_name || '')}"></label>
+          <label class="ls-field"><span>Last name</span><input id="f-last" value="${esc(student?.last_name || '')}"></label>
+          <label class="ls-field" style="grid-column:1/-1"><span>Email <small>(optional)</small></span><input id="f-email" type="email" value="${esc(student?.email || '')}" placeholder="name@ucalgary.ca"></label>
+        </div>
+        <p class="ls-hint">${student ? (inGroups.length ? `In ${esc(inGroups.join(', '))}. A change here shows on every group sheet.` : 'Not in any group yet. Add them from a group sheet.') : 'To put them in a group, use “Add student” on that group sheet.'}</p>`,
+      onSave: async () => {
+        const first = $('f-first').value.trim(), last = $('f-last').value.trim(), email = $('f-email').value.trim();
+        if (!student) { await insertStudent(co, first, last, email); toast(`${first} ${last} added to the Class of ${co.class_of} list`); await refresh(); return true; }
+        if (!first || !last) throw new Error('A first and a last name are both needed');
+        const { error } = await sb.from('students').update({ first_name: first, last_name: last, email: email || null }).eq('id', student.id);
+        if (error) throw new Error(friendly(error, co, `${first} ${last}`));
+        toast('Saved'); await refresh(); return true;
+      },
+      onDanger: async () => {
+        if (!confirm(`Remove ${fullName(student)} from the Class of ${co.class_of} list${inGroups.length ? ` and from ${inGroups.length} group sheet${inGroups.length > 1 ? 's' : ''}` : ''}?`)) return false;
+        const { error } = await sb.from('students').delete().eq('id', student.id);
+        if (error) throw new Error(error.message);
+        toast(`${fullName(student)} removed`); await refresh(); return true;
+      },
+    });
   }
 
   // ── Not yet linked, Conflicts, History ────────────────────────────────
@@ -645,15 +844,18 @@
   function render() {
     renderTabs();
     const t = S.tab;
-    $('ls-toolbar').querySelector('.ls-week-nav').style.visibility = t.kind === 'master' ? 'visible' : 'hidden';
+    // The week controls belong to the Lab Schedule; the filters also narrow the year schedules. Other tabs get neither.
+    $('ls-toolbar').classList.toggle('ls-on-master', t.kind === 'master');
+    $('ls-toolbar').classList.toggle('ls-no-filters', !['master', 'schedule'].includes(t.kind));
     if (t.kind === 'master') return renderMaster();
     if (t.kind === 'courses') return renderCourses();
     if (t.kind === 'unlinked') return renderUnlinked();
     if (t.kind === 'history') return renderHistory();
     if (t.kind === 'schedule') return renderYearSchedule(t.year, t);
     if (['groups', 'assessment', 'az', 'students'].includes(t.kind) && !S.students.length) {
-      $('ls-main').innerHTML = `<div class="ls-sheet-title">${esc(t.name)}</div><p class="ls-message">Student names and emails are hidden.
-        They're shown only to the Clinical Scheduler when signed in.</p>`;
+      $('ls-main').innerHTML = `<div class="ls-sheet-title">${esc(t.name)}</div><div class="ls-message ls-empty-card"><b>Student names and emails are hidden.</b>
+        They're shown only to the Clinical Scheduler (and the admin, view only) when signed in.
+        ${S.user ? '' : '<a class="ls-btn ls-primary" href="index.html">Sign in on the timetable</a>'}</div>`;
       return;
     }
     if (t.kind === 'groups') return renderGroups(t.year, t, false);
@@ -750,7 +952,7 @@
   // ── Small text editors: a week's events, a lab's note ─────────────────
   function textDialog(title, hint, value, onSave) {
     $('ls-modal').innerHTML = `<div class="ls-dialog" role="dialog" aria-modal="true" style="width:min(520px,100%)">
-      <header><h2>${esc(title)}</h2><button class="ls-btn" id="t-close">✕</button></header>
+      <header><h2>${esc(title)}</h2><button class="ls-btn ls-ghost ls-icon-btn" id="t-close" title="Close" aria-label="Close">${ICONS.x}</button></header>
       <div class="ls-body">${hint ? `<p class="ls-note" style="margin:0">${hint}</p>` : ''}
         <label class="ls-field"><textarea id="t-text" rows="5">${esc(value)}</textarea></label></div>
       <footer><div></div><div class="ls-inline"><span class="ls-status" id="t-status"></span>
@@ -804,7 +1006,20 @@
     S.labs.forEach(l => { l.staff.forEach(s => s.text_color && !s.text_color.startsWith('{') && set.add(s.text_color)); Object.values(l.style.cells || {}).forEach(c => { if (typeof c.color === 'string') set.add(c.color); if (typeof c.fill === 'string') set.add(c.fill); }); });
     return [...set];
   }
-  const colorSelect = (value, cls) => `<select class="${cls}"><option value="">Default</option>${palette().map(c => `<option value="${c}"${c === value ? ' selected' : ''} style="color:#${c}">■ #${c}${c === '00B050' ? ' (intern green)' : ''}</option>`).join('')}${value && !palette().includes(value) ? `<option value="${esc(value)}" selected>${esc(value)}</option>` : ''}</select>`;
+  // A readable name for a colour: the common sheet colours by name, the sheet's theme colours as "Sheet colour N".
+  const COLOR_NAMES = { '00B050': 'Intern green', FF0000: 'Red', '00B0F0': 'Light blue', '000000': 'Black', FFFF00: 'Yellow', '7030A0': 'Purple' };
+  function colorName(c) {
+    if (typeof c === 'string' && c.startsWith('{')) {
+      // A colour from the sheet's theme: name it by the colour it really is.
+      let t = {}; try { t = JSON.parse(c); } catch { return 'Sheet colour'; }
+      const hex = (css(c) || '').slice(1).toUpperCase();
+      const base = COLOR_NAMES[(THEME[t.theme] || '').toUpperCase()] || `#${hex}`;
+      return `${base}${t.tint ? (t.tint > 0 ? ' (lighter)' : ' (darker)') : ''} · sheet theme`;
+    }
+    return COLOR_NAMES[String(c).toUpperCase()] || `#${String(c).toUpperCase()}`;
+  }
+  const colorOption = (c, selected) => `<option value="${esc(c)}"${selected ? ' selected' : ''}${css(c) ? ` style="color:${css(c)}"` : ''}>■ ${esc(colorName(c))}</option>`;
+  const colorSelect = (value, cls) => `<select class="${cls}"><option value="">Default</option>${palette().map(c => colorOption(c, c === value)).join('')}${value && !palette().includes(value) ? colorOption(value, true) : ''}</select>`;
 
   function openEditor(lab, seed = {}) {
     if (!lab && !seed.date) seed = { date: S.week, day_group: 'mon', sheet_row: 0 };
@@ -815,48 +1030,53 @@
     const staffRow = s => `<div class="ls-row ls-row-staff" data-kind="staff">
         <select class="r-role">${ROLES.map(([v, t]) => `<option value="${v}"${v === s.role ? ' selected' : ''}>${t}</option>`).join('')}</select>
         <input class="r-name" list="ls-people-list" value="${esc(s.person_id ? S.people.get(s.person_id)?.name || '' : '')}" placeholder="Name">
-        ${colorSelect(s.text_color || '', 'r-color')}<button class="ls-x" title="Remove">×</button></div>`;
+        ${colorSelect(s.text_color || '', 'r-color')}<button class="ls-x" title="Remove" aria-label="Remove">${ICONS.x}</button></div>`;
     const spaceRow = s => `<div class="ls-row ls-row-space" data-kind="space"><input class="r-name" list="ls-space-list" value="${esc(s.space_id ? S.spaces.get(s.space_id)?.name || '' : '')}" placeholder="Space">
-        ${colorSelect(s.text_color || '', 'r-color')}<button class="ls-x" title="Remove">×</button></div>`;
+        ${colorSelect(s.text_color || '', 'r-color')}<button class="ls-x" title="Remove" aria-label="Remove">${ICONS.x}</button></div>`;
     const resRow = r => `<div class="ls-row ls-row-res" data-kind="res"><input class="r-name" list="ls-resource-list" value="${esc(r.resource_id ? S.resources.get(r.resource_id)?.name || '' : '')}" placeholder="Animal / resource">
         <input class="r-qty" type="number" min="0" value="${r.quantity ?? ''}" placeholder="Qty"><input class="r-note" value="${esc(r.note || '')}" placeholder="Note">
-        ${colorSelect(r.text_color || '', 'r-color')}<button class="ls-x" title="Remove">×</button></div>`;
+        ${colorSelect(r.text_color || '', 'r-color')}<button class="ls-x" title="Remove" aria-label="Remove">${ICONS.x}</button></div>`;
     const blockRow = b => `<div class="ls-row ls-row-block" data-kind="block" data-sid="${esc(b.id || '')}">
         <input class="r-start" type="time" value="${(b.start_time || '').slice(0, 5)}"><input class="r-end" type="time" value="${(b.end_time || '').slice(0, 5)}">
         <input class="r-group" value="${esc(b.group || '')}" placeholder="Group (e.g. AB, Orange, 1)"><input class="r-room" value="${esc(b.room || '')}" placeholder="Room (timetable)">
-        <button class="ls-x" title="Remove from the timetable">×</button></div>`;
+        <button class="ls-x" title="Remove from the timetable" aria-label="Remove">${ICONS.x}</button></div>`;
     const keptBox = (field, label) => kept[field] ? `<div class="ls-kept" data-kept="${field}"><small><b>${label}</b> is kept exactly as written in the sheet (it doesn't fit a simple list). Edit the text, or clear it to show the list below instead.</small>
         <textarea class="k-text">${esc(kept[field].text)}</textarea></div>` : '';
 
     $('ls-modal').innerHTML = `<div class="ls-dialog" role="dialog" aria-modal="true">
-      <header><h2>${lab ? 'Edit lab' : 'New lab'}${l.course_code ? ` · ${esc(l.course_code)}` : ''}</h2><button class="ls-btn" id="e-close">✕</button></header>
+      <header><div><h2>${lab ? 'Edit lab' : 'New lab'}</h2><p class="ls-dialog-sub">${esc([l.course_code ? (S.courses.find(c => c.code === l.course_code) ? `${S.courses.find(c => c.code === l.course_code).dept} ${l.course_code}` : l.course_code) : '', GROUP[l.day_group]?.day, l.date ? fmtDay(l.date) : ''].filter(Boolean).join(' · '))}</p></div>
+        <button class="ls-btn ls-ghost ls-icon-btn" id="e-close" title="Close" aria-label="Close">${ICONS.x}</button></header>
       <div class="ls-body">
         ${l.needs_review ? `<div class="ls-review">⚑ ${esc(l.needs_review)}. Saving marks it reviewed.</div>` : ''}
         ${l.conflicts.length ? `<div class="ls-review">⚠ ${l.conflicts.map(c => esc(c.kind === 'missing' ? c.detail : `${c.kind}: ${c.detail} at ${slotText(c.from_time, c.to_time)} with "${S.labById.get(c.cs_a === l.id ? c.cs_b : c.cs_a)?.topic || ''}"`)).join('<br>')}</div>` : ''}
+        <section class="ls-group"><h3>${ICONS.book}Basics</h3>
         <div class="ls-grid2">
           <label class="ls-field"><span>Date</span><input type="date" id="e-date" value="${l.date}" min="2026-08-24" max="2027-04-30"></label>
           <label class="ls-field"><span>Column (as in the sheet)</span><select id="e-group">${GROUPS.map(g => `<option value="${g.key}"${g.key === l.day_group ? ' selected' : ''}>${esc(g.day)}</option>`).join('')}</select></label>
           <label class="ls-field"><span>Course</span><select id="e-course"><option value="">—</option>${S.courses.map(c => `<option value="${c.code}"${c.code === l.course_code ? ' selected' : ''}>${esc(c.dept)} ${esc(c.code)} · ${esc(c.name)}</option>`).join('')}</select></label>
           <label class="ls-field"><span>Hours</span><input type="number" step="0.25" id="e-hours" value="${l.hours ?? ''}"></label>
         </div>
-        <label class="ls-field"><span>Lab (topic) — also the topic shown in the timetable</span><textarea id="e-topic">${esc(l.topic)}</textarea></label>
+        <label class="ls-field" style="margin-top:12px"><span>Lab (topic) <small>— also the topic shown in the timetable</small></span><textarea id="e-topic">${esc(l.topic)}</textarea></label>
+        </section>
+        <div class="ls-group"><h3>${ICONS.clock}Time blocks <small class="ls-status">each block is a row in the timetable</small><button class="ls-btn" data-add="block">${ICONS.plus}Block</button></h3>
+          ${keptBox('time', 'Time')}<div class="ls-rows" id="e-blocks">${l.blocks.map(blockRow).join('')}</div>
+          ${!l.blocks.length && st.masterTimes?.length ? `<p class="ls-note">The sheet lists ${esc(st.masterTimes.map(t => slotText(t.start, t.end)).join(', '))} but no timetable rows are linked yet. <button class="ls-btn" id="e-fromsheet">Add these as blocks</button></p>` : ''}</div>
+        <div class="ls-group"><h3>${ICONS.users}Instructors, technicians and interns<button class="ls-btn" data-add="staff">${ICONS.plus}Person</button></h3>
+          ${keptBox('instructors', 'Instructor')}${keptBox('tech', 'Tech (Intern)')}<div class="ls-rows" id="e-staff">${l.staff.map(staffRow).join('')}</div></div>
         <div class="ls-grid2">
+          <div class="ls-group"><h3>${ICONS.pin}Space<button class="ls-btn" data-add="space" title="Add a space">${ICONS.plus}</button></h3>${keptBox('space', 'Space')}<div class="ls-rows" id="e-spaces">${l.spacesOf.map(spaceRow).join('')}</div></div>
+          <div class="ls-group"><h3>${ICONS.leaf}Animals / Resources<button class="ls-btn" data-add="res" title="Add an animal or resource">${ICONS.plus}</button></h3>${keptBox('resources', 'Animals/Resources')}<div class="ls-rows" id="e-res">${l.resourcesOf.map(resRow).join('')}</div></div>
+        </div>
+        <section class="ls-group"><h3>${ICONS.note}Notes and appearance</h3>
+        <label class="ls-field"><span>Notes / special requirements</span><textarea id="e-notes">${esc(l.notes || '')}</textarea></label>
+        <div class="ls-grid2" style="margin-top:12px">
           <label class="ls-field"><span>Lab cell text colour</span>${colorSelect(st.cells?.lab?.color && typeof st.cells.lab.color === 'string' ? st.cells.lab.color : '', 'e-labcolor')}</label>
           <label class="ls-field"><span>Lab cell fill</span>${colorSelect(st.cells?.lab?.fill && typeof st.cells.lab.fill === 'string' ? st.cells.lab.fill : '', 'e-labfill')}</label>
         </div>
-        <div class="ls-group"><h3>Time blocks <small class="ls-status">each block is a row in the timetable</small><button class="ls-btn" data-add="block">＋ Block</button></h3>
-          ${keptBox('time', 'Time')}<div class="ls-rows" id="e-blocks">${l.blocks.map(blockRow).join('')}</div>
-          ${!l.blocks.length && st.masterTimes?.length ? `<p class="ls-note">The sheet lists ${esc(st.masterTimes.map(t => slotText(t.start, t.end)).join(', '))} but no timetable rows are linked yet. <button class="ls-btn" id="e-fromsheet">Add these as blocks</button></p>` : ''}</div>
-        <div class="ls-group"><h3>Instructors, technicians and interns<button class="ls-btn" data-add="staff">＋ Person</button></h3>
-          ${keptBox('instructors', 'Instructor')}${keptBox('tech', 'Tech (Intern)')}<div class="ls-rows" id="e-staff">${l.staff.map(staffRow).join('')}</div></div>
-        <div class="ls-grid2">
-          <div class="ls-group"><h3>Space<button class="ls-btn" data-add="space">＋</button></h3>${keptBox('space', 'Space')}<div class="ls-rows" id="e-spaces">${l.spacesOf.map(spaceRow).join('')}</div></div>
-          <div class="ls-group"><h3>Animals / Resources<button class="ls-btn" data-add="res">＋</button></h3>${keptBox('resources', 'Animals/Resources')}<div class="ls-rows" id="e-res">${l.resourcesOf.map(resRow).join('')}</div></div>
-        </div>
-        <label class="ls-field"><span>Notes / special requirements</span><textarea id="e-notes">${esc(l.notes || '')}</textarea></label>
+        </section>
       </div>
       <footer><div>${lab ? `<button class="ls-btn ls-danger" id="e-delete">Delete lab</button>` : ''}</div>
-        <div class="ls-inline"><span class="ls-status" id="e-status"></span><button class="ls-btn" id="e-cancel">Cancel</button><button class="ls-btn ls-primary" id="e-save">Save</button></div></footer>
+        <div class="ls-inline"><span class="ls-status" id="e-status"></span><button class="ls-btn" id="e-cancel">Cancel</button><button class="ls-btn ls-primary" id="e-save">Save changes</button></div></footer>
     </div>`;
     $('ls-modal').hidden = false;
     const close = () => { $('ls-modal').hidden = true; $('ls-modal').innerHTML = ''; };
@@ -947,18 +1167,18 @@
     $('ls-prev').onclick = () => step(-1); $('ls-next').onclick = () => step(1);
     $('ls-week').onchange = () => { S.week = $('ls-week').value; render(); };
     $('ls-allweeks').onchange = () => { S.allWeeks = $('ls-allweeks').checked; render(); };
-    // Day dropdown; on a phone it starts on today's column so the sheet fits the screen.
+    // Day dropdown: one column group, or all of them. (Phones show the week as cards, every day listed.)
     $('ls-day').innerHTML += GROUPS.map(g => `<option value="${g.key}">${esc(g.day)}</option>`).join('');
-    if (window.matchMedia && window.matchMedia('(max-width: 700px)').matches) {
-      const dow = (new Date().getDay() + 6) % 7;
-      $('ls-day').value = (GROUPS.find(g => g.offset === dow) || GROUPS[0]).key;
-    }
     $('ls-day').onchange = render;
+    const filterLabel = open => { $('ls-filter-toggle').innerHTML = `${ICONS.sliders}<span>Filters</span>${open ? ICONS.up : ICONS.down}`; };
+    filterLabel(false);
     $('ls-filter-toggle').onclick = () => {
       const open = $('ls-toolbar').classList.toggle('filters-open');
       $('ls-filter-toggle').setAttribute('aria-expanded', open);
-      $('ls-filter-toggle').textContent = open ? 'Filters ▴' : 'Filters ▾';
+      filterLabel(open);
     };
+    // Crossing the phone width swaps between the sheet and the cards.
+    if (PHONE.addEventListener) PHONE.addEventListener('change', () => { if (!$('ls-toolbar').hidden && S.tab.kind === 'master') render(); });
     // Phones can't hover: tapping ⚑ / ⚠ shows the note in a small popup.
     $('ls-main').addEventListener('click', e => {
       const flag = e.target.closest('.ls-flag');
@@ -979,9 +1199,12 @@
     let t; ['ls-f-person', 'ls-f-text'].forEach(id => $(id).oninput = () => { clearTimeout(t); t = setTimeout(render, 250); });
     $('ls-f-clear').onclick = () => { ['ls-f-year', 'ls-f-course', 'ls-f-person', 'ls-f-space', 'ls-f-resource', 'ls-f-text'].forEach(id => { $(id).value = ''; }); $('ls-f-clash').checked = false; render(); };
     $('ls-add').onclick = () => openEditor(null, { date: S.week, day_group: 'mon', sheet_row: 0 });
+    const darkIcon = () => { $('ls-dark').innerHTML = document.documentElement.classList.contains('dark') ? ICONS.sun : ICONS.moon; };
+    darkIcon();
     $('ls-dark').onclick = () => {
       const on = !document.documentElement.classList.contains('dark');
       document.documentElement.classList.toggle('dark', on);
+      darkIcon();
       try { localStorage.setItem('timetable_dark', JSON.stringify(on)); } catch (e) {}
     };
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('ls-modal').hidden) { $('ls-modal').hidden = true; $('ls-modal').innerHTML = ''; } });
@@ -998,7 +1221,10 @@
       return;
     }
     S.user = session?.user || null;
-    $('ls-user').textContent = session ? session.user.email : 'not signed in';
+    $('ls-user').innerHTML = session
+      ? `<i aria-hidden="true">${esc(session.user.email.slice(0, 2).toUpperCase())}</i><span>${esc(session.user.email)}</span>`
+      : '<span>Not signed in</span>';
+    $('ls-user').classList.toggle('is-out', !session);
     const { data: allowed, error } = await sb.rpc('is_clinical_editor');
     if (session && (error || !allowed)) {
       // The admin may look but not change anything; everyone else is turned away.
