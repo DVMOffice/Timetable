@@ -11,7 +11,11 @@ const INSTRUCTOR = { role: 'authenticated', uid: randomUUID(), email: 'someone@u
 const SERVICE = { role: 'service_role' };
 
 let pg;
-before(async () => { ({ pg } = await startLocalSupabase()); });
+before(async () => {
+  ({ pg } = await startLocalSupabase());
+  // These tests check the designed restrictions; the testing switch is covered at the end.
+  await pg.query('update public.clinical_editor set open_for_testing = false');
+});
 
 async function as(identity, sql, params = []) {
   return pg.transaction(async tx => {
@@ -58,10 +62,11 @@ test('setup: weeks are seeded and Melanie is the editor', async () => {
 test('only Melanie can see or change lab data', async () => {
   await person('Lab Test Person');
   assert.equal((await as(MELANIE, `select * from public.people where name = 'Lab Test Person'`)).length, 1);
-  assert.equal((await as(ADMIN, 'select * from public.people')).length, 0, 'admin sees nothing');
+  assert.ok((await as(ADMIN, 'select * from public.people')).length > 0, 'the admin can view');
+  assert.equal((await as(ADMIN, `update public.people set name = 'Changed' where name = 'Lab Test Person' returning *`)).length, 0, 'but not change');
   assert.equal((await as(INSTRUCTOR, 'select * from public.people')).length, 0, 'others see nothing');
   await denied(as(ADMIN, `insert into public.people (name) values ('Sneaky')`));
-  await denied(as({ role: 'anon' }, 'select * from public.people'));
+  assert.equal((await as({ role: 'anon' }, 'select * from public.people')).length, 0, 'signed-out visitors see nothing (unless open for testing)');
   await denied(save(ADMIN, { date: '2026-09-01', day_group: 'tue', topic: 'x' }));
   await denied(save(INSTRUCTOR, { date: '2026-09-01', day_group: 'tue', topic: 'x' }));
 });
@@ -171,5 +176,28 @@ test('conflicts name both labs and the shared space or person', async () => {
     blocks: [{ start_time: '10:00', end_time: '12:00', group: '2' }] });
   const rows = await as(MELANIE, `select kind, detail, cs_a, cs_b from public.lab_conflicts where $1 in (cs_a, cs_b) and kind <> 'missing'`, [other]);
   assert.deepEqual(rows.map(r => `${r.kind}:${r.detail}`).sort(), ['person:Vinicius Camargo', 'space:Bovine']);
-  assert.equal((await as(ADMIN, 'select * from public.lab_conflicts')).length, 0, 'only Melanie sees conflicts');
+  assert.ok((await as(ADMIN, 'select * from public.lab_conflicts')).length > 0, 'the admin sees them too (view only)');
+  assert.equal((await as(INSTRUCTOR, 'select * from public.lab_conflicts')).length, 0, 'nobody else does');
+});
+
+test('open for testing: no sign-in needed for the lab schedule, but student names stay hidden; one switch restricts it again', async () => {
+  const ANON = { role: 'anon' };
+  await as(SERVICE, `insert into public.cohorts (class_of, year_level) values (2099, 1)`);
+  await as(SERVICE, `insert into public.students (cohort_id, first_name, last_name) select id, 'Test', 'Student' from public.cohorts where class_of = 2099`);
+  await pg.query('update public.clinical_editor set open_for_testing = true');
+  try {
+    assert.equal((await as(ANON, 'select public.lab_open_for_testing() as v'))[0].v, true);
+    assert.ok((await as(ANON, 'select * from public.people')).length > 0, 'a visitor can view');
+    const id = await save(ANON, { date: '2026-09-01', day_group: 'tue', course_code: '505', topic: 'Tried without signing in' });
+    const [c] = await as(SERVICE, `select by_email from public.clinical_changes where clinical_session_id = $1 and table_name = 'clinical_sessions'`, [id]);
+    assert.equal(c.by_email, 'not signed in (testing)', 'the history says who (nobody) made it');
+    assert.equal((await as(ANON, 'select * from public.students').catch(() => [])).length, 0, 'student names hidden from visitors');
+    assert.equal((await as(INSTRUCTOR, 'select * from public.students')).length, 0, 'and from other signed-in people');
+    assert.ok((await as(MELANIE, 'select * from public.students')).length > 0, 'Melanie still sees them');
+  } finally {
+    await pg.query('update public.clinical_editor set open_for_testing = false');
+  }
+  assert.equal((await as(ANON, 'select public.lab_open_for_testing() as v'))[0].v, false);
+  await denied(as(ANON, 'select * from public.people').then(r => { if (!r.length) { const e = new Error('no rows'); e.code = '42501'; throw e; } }));
+  await denied(save(ANON, { date: '2026-09-01', day_group: 'tue', topic: 'x' }));
 });

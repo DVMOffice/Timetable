@@ -33,6 +33,9 @@
   }
 
   async function openLab() {
+    // While open for testing, anyone goes straight in, signed in or not.
+    const { data: open } = await client.rpc('lab_open_for_testing');
+    if (open === true) { window.location.href = LAB_PAGE; return; }
     if (!session) {
       // Not signed in: the same Sign In form as the rest of the timetable.
       try { sessionStorage.setItem(WANTS_LAB, '1'); } catch (e) {}
@@ -42,7 +45,8 @@
     }
     if (await isEditor()) { window.location.href = LAB_PAGE; return; }
     if (session.user.email === env.adminEmail) {
-      toast('The lab schedule is edited only by the Clinical Scheduler. Use "Clinical Scheduler" to choose who that is.', true);
+      // The admin opens it in view-only mode; only the Clinical Scheduler can change it.
+      window.location.href = LAB_PAGE;
     } else {
       toast('The lab schedule is only open to the Clinical Scheduler.', true);
     }
@@ -73,7 +77,7 @@
     try { wanted = sessionStorage.getItem(WANTS_LAB) === '1'; } catch (e) {}
     if (s && wanted) {
       try { sessionStorage.removeItem(WANTS_LAB); } catch (e) {}
-      if (await isEditor()) window.location.href = LAB_PAGE;
+      if (s.user.email === env.adminEmail || await isEditor()) window.location.href = LAB_PAGE;
       else toast('This account isn\'t the Clinical Scheduler, so the lab schedule stays closed.', true);
     }
   }

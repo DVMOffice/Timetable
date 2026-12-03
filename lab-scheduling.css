@@ -164,6 +164,19 @@ table.ls-table { border-collapse: collapse; background: var(--surface); font-siz
 .ls-toast.show { opacity: 1; }
 .ls-toast.error { background: var(--accent); }
 
+.ls-testing { padding: 7px 16px; background: #FEF3C7; color: #92400E; border-bottom: 1px solid #FDE68A; font-size: 12.5px; }
+html.dark .ls-testing { background: #3A2A0A; color: #FDE68A; border-color: #78350F; }
+
+/* View only (admin): a banner, and no add / edit controls anywhere. */
+.ls-viewonly { padding: 7px 16px; background: #E0F2FE; color: #075985; border-bottom: 1px solid #BAE6FD; font-size: 12.5px; }
+html.dark .ls-viewonly { background: #0C2A3E; color: #BAE6FD; border-color: #164E63; }
+.ls-readonly #ls-add, .ls-readonly [data-uncoord], .ls-readonly [data-addcoord],
+.ls-readonly [data-attach-pick], .ls-readonly [data-attach], .ls-readonly [data-newfrom] { display: none !important; }
+.ls-readonly [data-note] { pointer-events: none; border-color: transparent; background: transparent; }
+.ls-readonly .ls-editable { cursor: default; }
+.ls-readonly .ls-editable:hover { outline: none; }
+.ls-readonly .ls-editable:empty::after, .ls-readonly .ls-add-hint::after { content: none; }
+
 .ls-filter-toggle { display: none; }
 .ls-flag { cursor: pointer; }
 

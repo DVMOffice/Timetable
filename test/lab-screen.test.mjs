@@ -106,6 +106,7 @@ async function boot(identity) {
 
 before(async () => {
   ({ pg } = await startLocalSupabase());
+  await pg.query('update public.clinical_editor set open_for_testing = false');
   // Two timetable rows for one 505 station on Tue Nov 17 2026 (this week).
   for (const [id, start, end, grp] of [['tt-a', '08:30', '10:30', '1'], ['tt-b', '11:00', '13:00', '2']]) {
     await asIdentity(SERVICE, `insert into public.sessions (id, date, day, week, date_range, type, course, course_name, year, topic, start_time, end_time, "group", primary_instructor, lab_group_id)
@@ -259,4 +260,45 @@ test('Other Weekly Events and lab notes can be edited in place', async () => {
   const after = (await asIdentity(SERVICE, `select start_time, primary_instructor, updated_at from public.sessions where id = 'tt-a'`))[0];
   assert.deepEqual(after, before, 'a note change leaves the timetable row alone');
   assert.match(await until(() => doc.querySelector('td[data-notes]')?.textContent, 'redrawn note'), /check with Peggy/);
+});
+
+test('the admin sees the lab schedule in view-only mode and can change nothing', async () => {
+  const ADMIN = { role: 'authenticated', uid: randomUUID(), email: 'dvmprogram@ucalgary.ca' };
+  const window = await boot(ADMIN);
+  const doc = window.document;
+  await until(() => !doc.getElementById('ls-toolbar').hidden, 'lab screen loads for the admin');
+  assert.match(doc.querySelector('.ls-viewonly').textContent, /View only/);
+  doc.getElementById('ls-week').value = '2026-11-16';
+  doc.getElementById('ls-week').dispatchEvent(new window.Event('change'));
+  (await until(() => doc.querySelector('td.ls-lab[data-lab]'), 'lab cell')).click();
+  await until(() => !doc.getElementById('ls-modal').hidden, 'lab opens');
+  assert.equal(doc.querySelector('#ls-modal header h2').textContent, 'View lab');
+  assert.equal(doc.getElementById('e-save'), null, 'no Save');
+  assert.equal(doc.getElementById('e-delete'), null, 'no Delete');
+  assert.ok([...doc.querySelectorAll('#ls-modal input, #ls-modal textarea')].every(el => el.disabled), 'every field is locked');
+  doc.getElementById('e-cancel').click();
+  doc.querySelector('td[data-events]').click();
+  await sleep(50);
+  assert.equal(doc.getElementById('ls-modal').hidden, true, 'weekly events cannot be edited');
+  // And the database refuses a save even if someone bypasses the page.
+  const { error } = await window.supabase.createClient().rpc('save_clinical_session', { p: { date: '2026-11-17', day_group: 'tue', topic: 'x' } });
+  assert.match(error.message, /Only the Clinical Scheduler/);
+});
+
+test('open for testing: a signed-out visitor gets the schedule, with student names hidden', async () => {
+  await pg.query('update public.clinical_editor set open_for_testing = true');
+  try {
+    const window = await boot({ role: 'anon' });
+    const doc = window.document;
+    await until(() => !doc.getElementById('ls-toolbar').hidden, 'schedule loads without signing in');
+    assert.equal(doc.querySelector('.ls-testing'), null, 'no testing banner');
+    doc.getElementById('ls-week').value = '2026-11-16';
+    doc.getElementById('ls-week').dispatchEvent(new window.Event('change'));
+    await until(() => doc.querySelector('td.ls-lab[data-lab]'), 'labs shown');
+    doc.querySelector('[data-tab="year3"]').click();
+    (await until(() => [...doc.querySelectorAll('.ls-tab-pop button')].find(b => b.textContent === 'Class list'), 'year 3 menu')).click();
+    assert.match(await until(() => doc.getElementById('ls-main').textContent.match(/hidden/) && doc.getElementById('ls-main').textContent, 'hidden message'), /Student names and emails are hidden/);
+  } finally {
+    await pg.query('update public.clinical_editor set open_for_testing = false');
+  }
 });

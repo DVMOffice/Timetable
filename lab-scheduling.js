@@ -131,8 +131,9 @@
       fetchAll('sessions', 'id,clinical_session_id,date,start_time,end_time,group,room,topic,course,primary_instructor,secondary_instructor',
         q => q.not('clinical_session_id', 'is', null).order('id')),
       fetchAll('lab_conflicts', '*', by('date', 'kind', 'cs_a', 'cs_b', 'detail')), fetchAll('lab_unlinked_rows', '*', byId),
-      fetchAll('cohorts', '*', byId), fetchAll('students', '*', byId), fetchAll('group_sets', '*', byId), fetchAll('student_groups', '*', byId),
-      fetchAll('student_group_members', '*', by('student_group_id', 'student_id')),
+      // Student names are refused to anyone but the named Clinical Scheduler: that means "hidden", not "failed".
+      fetchAll('cohorts', '*', byId), fetchAll('students', '*', byId).catch(() => []), fetchAll('group_sets', '*', byId), fetchAll('student_groups', '*', byId),
+      fetchAll('student_group_members', '*', by('student_group_id', 'student_id')).catch(() => []),
     ]);
     S.people = new Map(people.map(p => [p.id, p]));
     S.spaces = new Map(spaces.map(s => [s.id, s]));
@@ -456,6 +457,7 @@
     $('ls-main').querySelectorAll('[data-clear-person]').forEach(b => b.addEventListener('click', () => { $('ls-f-person').value = ''; render(); }));
     $('ls-main').querySelectorAll('[data-notes]').forEach(td => td.addEventListener('click', e => { e.stopPropagation(); editLabNotes(S.labById.get(td.dataset.notes)); }));
     $('ls-main').querySelectorAll('[data-add]').forEach(td => td.addEventListener('dblclick', () => {
+      if (S.readOnly) return;
       const [g, week, row] = td.dataset.add.split('|');
       openEditor(null, { day_group: g, date: addDays(week, GROUP[g].offset), sheet_row: Number(row) });
     }));
@@ -649,6 +651,11 @@
     if (t.kind === 'unlinked') return renderUnlinked();
     if (t.kind === 'history') return renderHistory();
     if (t.kind === 'schedule') return renderYearSchedule(t.year, t);
+    if (['groups', 'assessment', 'az', 'students'].includes(t.kind) && !S.students.length) {
+      $('ls-main').innerHTML = `<div class="ls-sheet-title">${esc(t.name)}</div><p class="ls-message">Student names and emails are hidden.
+        They're shown only to the Clinical Scheduler when signed in.</p>`;
+      return;
+    }
     if (t.kind === 'groups') return renderGroups(t.year, t, false);
     if (t.kind === 'assessment') return renderGroups(t.year, t, true);
     if (t.kind === 'az') return renderAZ(t.year);
@@ -759,6 +766,7 @@
   }
 
   function editWeekEvents(weekStart) {
+    if (S.readOnly) return;
     const evs = S.events.filter(e => e.week_start === weekStart).sort((a, b) => a.position - b.position);
     textDialog(`Other Weekly Events · week of ${fmtDay(weekStart)}`,
       'Rotations, events and anything else that week that affects the lab schedule. Leave empty to clear.',
@@ -778,6 +786,7 @@
   }
 
   function editLabNotes(lab) {
+    if (S.readOnly) return;
     textDialog(`Notes · ${lab.topic}`,
       `Notes and special requirements for this lab. Space and animals are edited in the lab itself (click the lab name).`,
       lab.notes || '', async notes => {
@@ -852,7 +861,15 @@
     $('ls-modal').hidden = false;
     const close = () => { $('ls-modal').hidden = true; $('ls-modal').innerHTML = ''; };
     $('e-close').onclick = close; $('e-cancel').onclick = close;
-    const adders = { block: () => blockRow({}), staff: () => staffRow({ role: 'secondary' }), space: () => spaceRow({}), res: () => resRow({}) };
+    if (S.readOnly) {
+      // View only: show everything, change nothing.
+      $('ls-modal').querySelector('header h2').textContent = 'View lab';
+      $('ls-modal').querySelectorAll('input, select, textarea').forEach(el => { el.disabled = true; });
+      $('ls-modal').querySelectorAll('[data-add], .ls-x, #e-save, #e-delete, #e-fromsheet').forEach(el => el.remove());
+      $('e-cancel').textContent = 'Close';
+      return;
+    }
+    const adders ={ block: () => blockRow({}), staff: () => staffRow({ role: 'secondary' }), space: () => spaceRow({}), res: () => resRow({}) };
     const targets = { block: 'e-blocks', staff: 'e-staff', space: 'e-spaces', res: 'e-res' };
     $('ls-modal').querySelectorAll('[data-add]').forEach(b => b.onclick = () => { $(targets[b.dataset.add]).insertAdjacentHTML('beforeend', adders[b.dataset.add]()); wireX(); });
     const wireX = () => $('ls-modal').querySelectorAll('.ls-row .ls-x').forEach(x => x.onclick = () => x.closest('.ls-row').remove());
@@ -974,16 +991,26 @@
   async function start() {
     wireToolbar();
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) {
+    // While the schedule is open for testing, no sign-in is needed.
+    const { data: openForTesting } = await sb.rpc('lab_open_for_testing');
+    if (!session && openForTesting !== true) {
       $('ls-message').innerHTML = 'Please sign in first: on the <a href="index.html">timetable</a>, click <b>Labs Schedule</b> at the top and sign in as the Clinical Scheduler. You\'ll come straight back here.';
       return;
     }
-    S.user = session.user;
-    $('ls-user').textContent = session.user.email;
+    S.user = session?.user || null;
+    $('ls-user').textContent = session ? session.user.email : 'not signed in';
     const { data: allowed, error } = await sb.rpc('is_clinical_editor');
-    if (error || !allowed) {
-      $('ls-message').innerHTML = `This screen is only for the Clinical Scheduler. You're signed in as ${esc(session.user.email)}. <a href="index.html">Back to the timetable</a>.`;
-      return;
+    if (session && (error || !allowed)) {
+      // The admin may look but not change anything; everyone else is turned away.
+      const { data: canView } = await sb.rpc('can_view_lab');
+      if (canView !== true) {
+        $('ls-message').innerHTML = `This screen is only for the Clinical Scheduler. You're signed in as ${esc(session.user.email)}. <a href="index.html">Back to the timetable</a>.`;
+        return;
+      }
+      S.readOnly = true;
+      document.body.classList.add('ls-readonly');
+      document.querySelector('.ls-top').insertAdjacentHTML('afterend',
+        `<div class="ls-viewonly">👁 <b>View only</b> — signed in as ${esc(session.user.email)}. Only the Clinical Scheduler can make changes.</div>`);
     }
     try {
       await load();

@@ -85,7 +85,7 @@ test('import links existing timetable rows without changing them', async () => {
     where s.clinical_session_id = $1 order by s.position`, [row.clinical_session_id]);
   assert.deepEqual(staff.map(s => `${s.role}:${s.name}`), ['primary:Vinicius Camargo', 'secondary:Timothy Olchowy', 'lead_tech:Peggy', 'intern:Alex Rivera']);
   assert.equal(staff[3].text_color, '00B050');
-  const [{ n }] = await q(`select count(*)::int as n from public.clinical_changes`);
+  const [{ n }] = await q(`select count(*)::int as n from public.clinical_changes where table_name <> 'clinical_editor'`);
   assert.equal(n, 0, 'loading the spreadsheets is not a change: History starts empty');
   const [c] = await q(`select name, program_year from public.courses where code = '420'`);
   assert.equal(c.program_year, 3);

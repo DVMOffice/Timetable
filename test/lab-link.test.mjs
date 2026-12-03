@@ -51,9 +51,10 @@ test('someone who is not the Clinical Scheduler is told so; the admin also gets 
   assert.match(t.calls.toasts.at(-1)[0], /only open to the Clinical Scheduler/);
   await t.signIn('dvmprogram@ucalgary.ca');
   assert.equal(t.$('clinical-editor-btn').style.display, '', 'admin sees Clinical Scheduler');
+  const toastsBefore = t.calls.toasts.length;
   t.$('clinical-lab-btn').click();
   await sleep(20);
-  assert.match(t.calls.toasts.at(-1)[0], /choose who that is/);
+  assert.equal(t.calls.toasts.length, toastsBefore, 'the admin is sent to the lab page (view only), not turned away');
   await t.signIn(null);
   assert.equal(t.$('clinical-editor-btn').style.display, 'none', 'and it goes away on sign-out');
 });
